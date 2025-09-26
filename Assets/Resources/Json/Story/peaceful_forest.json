@@ -1,0 +1,67 @@
+{
+  "id": "peaceful_forest",
+  "type": "Short",
+  "appearance": 60,
+  "progressGain": 1,
+  "conditions": [],
+  "paragraphs": [
+    {
+      "id": "start",
+      "text": "평화로운 숲길을 걷고 있다.\n햇살이 나뭇잎 사이로 따스하게 비춰온다.\n\n길가에 아름다운 꽃들이 피어있고, 새들이 지저귀고 있다.\n잠시 쉬어갈까?"
+    }
+  ],
+  "choices": [
+    {
+      "id": "rest",
+      "text": "쉬어간다",
+      "choiceType": "Continue",
+      "basePoint": 0,
+      "statKey": "",
+      "skillKey": "",
+      "nextId": "",
+      "successRewards": [
+        {
+          "type": "hp",
+          "value": 5
+        },
+        {
+          "type": "mp",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "gather",
+      "text": "약초를 채집한다",
+      "choiceType": "StatProb",
+      "basePoint": 50,
+      "statKey": "INT",
+      "skillKey": "",
+      "nextId": "",
+      "successRewards": [
+        {
+          "type": "item",
+          "value": "potion_health"
+        }
+      ],
+      "failPenalties": []
+    },
+    {
+      "id": "continue",
+      "text": "계속 걷는다",
+      "choiceType": "Continue",
+      "basePoint": 0,
+      "statKey": "",
+      "skillKey": "",
+      "nextId": "",
+      "successRewards": [
+        {
+          "type": "exp",
+          "value": 5
+        }
+      ]
+    }
+  ],
+  "rewards": [],
+  "penalties": []
+}

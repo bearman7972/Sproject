@@ -1,0 +1,765 @@
+// Version: v14-combat-flow-fixed
+using UnityEngine;
+using UnityEngine.UI;
+using System.Collections;
+using System.Collections.Generic;
+
+namespace Sproject
+{
+    public class CombatUI : MonoBehaviour
+    {
+        private CombatSystem combatSystem;
+        private PlayerState player;
+        private GameObject combatPanel;
+        private GameObject mainGamePanel;
+        
+        // UI Elements
+        private Text playerHPText;
+        private Text monsterHPText;
+        private Image playerHPBar;
+        private Image monsterHPBar;
+        private Text combatLogText;
+        private Text monsterNameText;
+        private GameObject cardContainer;
+        private Text energyText;
+        
+        // Combat state
+        private bool isInCombat = false;
+        private bool isAutoMode = false;
+        private Monster currentMonster;
+        private List<GameObject> currentCardButtons = new List<GameObject>();
+        private int playerStartHP;
+        private int monsterStartHP;
+        
+        public void Initialize(CombatSystem combat, PlayerState playerState)
+        {
+            combatSystem = combat;
+            player = playerState;
+            
+            CreateCombatUI();
+            
+            if (combatSystem != null)
+            {
+                combatSystem.OnLogUpdate += UpdateCombatLog;
+                combatSystem.OnCombatEnd += OnCombatEnd;
+            }
+        }
+        
+        void CreateCombatUI()
+        {
+            var canvas = UIHelper.GetCanvas();
+            
+            // Combat Panel
+            combatPanel = UIHelper.CreatePanel(canvas, "CombatPanel");
+            
+            if (UILayoutManager.Instance != null)
+            {
+                UILayoutManager.SetUILayer(combatPanel, UILayoutManager.LAYER_COMBAT);
+                UILayoutManager.ApplyStandardLayout(combatPanel, "combat");
+            }
+            
+            var bg = combatPanel.GetComponent<Image>();
+            bg.color = new Color(0.05f, 0.02f, 0.02f, 0.98f);
+            
+            // Title Bar
+            var titleBar = new GameObject("TitleBar", typeof(RectTransform));
+            titleBar.transform.SetParent(combatPanel.transform, false);
+            var titleBg = titleBar.AddComponent<Image>();
+            titleBg.color = new Color(0.1f, 0.05f, 0.05f, 1f);
+            
+            var titleRect = titleBar.GetComponent<RectTransform>();
+            titleRect.anchorMin = new Vector2(0, 0.92f);
+            titleRect.anchorMax = new Vector2(1, 1);
+            
+            var titleText = UIHelper.CreateText(titleBar.transform, "Title", "⚔️ 전투 ⚔️", 28,
+                                              new Vector2(0.5f, 0.5f), Color.white);
+            titleText.fontStyle = FontStyle.Bold;
+            titleText.alignment = TextAnchor.MiddleCenter;
+            
+            // Character Sections
+            CreateCharacterSection(combatPanel.transform, "Player", true);
+            CreateCharacterSection(combatPanel.transform, "Monster", false);
+            
+            // VS Display
+            var vsText = UIHelper.CreateText(combatPanel.transform, "VS", "VS", 48,
+                                           new Vector2(0.5f, 0.7f), Color.yellow);
+            vsText.fontStyle = FontStyle.Bold;
+            vsText.alignment = TextAnchor.MiddleCenter;
+            
+            // Combat Log
+            CreateCombatLog();
+            
+            // Action Buttons
+            CreateActionButtons();
+            
+            combatPanel.SetActive(false);
+        }
+        
+        void CreateCharacterSection(Transform parent, string name, bool isPlayer)
+        {
+            var section = new GameObject($"{name}Section", typeof(RectTransform));
+            section.transform.SetParent(parent, false);
+            
+            var rect = section.GetComponent<RectTransform>();
+            if (isPlayer)
+            {
+                rect.anchorMin = new Vector2(0.05f, 0.5f);
+                rect.anchorMax = new Vector2(0.35f, 0.9f);
+            }
+            else
+            {
+                rect.anchorMin = new Vector2(0.65f, 0.5f);
+                rect.anchorMax = new Vector2(0.95f, 0.9f);
+            }
+            
+            // Character Icon
+            var charIcon = UIHelper.CreateText(section.transform, "Icon", 
+                                             isPlayer ? "🗡️" : "👹", 80,
+                                             new Vector2(0.5f, 0.7f), Color.white);
+            charIcon.alignment = TextAnchor.MiddleCenter;
+            
+            // Name
+            var nameText = UIHelper.CreateText(section.transform, "Name",
+                                             isPlayer ? player.name : "Monster", 20,
+                                             new Vector2(0.5f, 0.45f), Color.white);
+            nameText.fontStyle = FontStyle.Bold;
+            nameText.alignment = TextAnchor.MiddleCenter;
+            
+            if (!isPlayer)
+            {
+                monsterNameText = nameText;
+            }
+            
+            // HP Bar Background
+            var hpBarBg = new GameObject("HPBarBg", typeof(RectTransform));
+            hpBarBg.transform.SetParent(section.transform, false);
+            var hpBgImg = hpBarBg.AddComponent<Image>();
+            hpBgImg.color = new Color(0.2f, 0.1f, 0.1f, 1f);
+            
+            var hpBgRect = hpBarBg.GetComponent<RectTransform>();
+            hpBgRect.anchorMin = new Vector2(0.1f, 0.3f);
+            hpBgRect.anchorMax = new Vector2(0.9f, 0.35f);
+            
+            // HP Bar
+            var hpBar = new GameObject("HPBar", typeof(RectTransform));
+            hpBar.transform.SetParent(hpBarBg.transform, false);
+            var hpBarImg = hpBar.AddComponent<Image>();
+            hpBarImg.color = isPlayer ? Color.green : Color.red;
+            
+            var hpBarRect = hpBar.GetComponent<RectTransform>();
+            hpBarRect.anchorMin = Vector2.zero;
+            hpBarRect.anchorMax = new Vector2(1, 1);
+            hpBarRect.offsetMin = new Vector2(2, 2);
+            hpBarRect.offsetMax = new Vector2(-2, -2);
+            
+            if (isPlayer)
+                playerHPBar = hpBarImg;
+            else
+                monsterHPBar = hpBarImg;
+            
+            // HP Text
+            var hpText = UIHelper.CreateText(section.transform, "HPText", "100/100", 16,
+                                           new Vector2(0.5f, 0.2f), Color.white);
+            hpText.alignment = TextAnchor.MiddleCenter;
+            
+            if (isPlayer)
+                playerHPText = hpText;
+            else
+                monsterHPText = hpText;
+            
+            // Energy Display (Player only)
+            if (isPlayer)
+            {
+                energyText = UIHelper.CreateText(section.transform, "Energy", "⚡ 0/4", 18,
+                                               new Vector2(0.5f, 0.1f), Color.cyan);
+                energyText.alignment = TextAnchor.MiddleCenter;
+            }
+        }
+        
+        void CreateCombatLog()
+        {
+            var logBg = new GameObject("CombatLog", typeof(RectTransform));
+            logBg.transform.SetParent(combatPanel.transform, false);
+            var logImg = logBg.AddComponent<Image>();
+            logImg.color = new Color(0, 0, 0, 0.7f);
+            
+            var logRect = logBg.GetComponent<RectTransform>();
+            logRect.anchorMin = new Vector2(0.2f, 0.3f);
+            logRect.anchorMax = new Vector2(0.8f, 0.48f);
+            
+            // ScrollView
+            var scrollView = new GameObject("ScrollView", typeof(RectTransform));
+            scrollView.transform.SetParent(logBg.transform, false);
+            var scrollRect = scrollView.AddComponent<ScrollRect>();
+            
+            var scrollRectTrans = scrollView.GetComponent<RectTransform>();
+            scrollRectTrans.anchorMin = new Vector2(0.05f, 0.05f);
+            scrollRectTrans.anchorMax = new Vector2(0.95f, 0.95f);
+            
+            // Viewport
+            var viewport = new GameObject("Viewport", typeof(RectTransform));
+            viewport.transform.SetParent(scrollView.transform, false);
+            viewport.AddComponent<RectMask2D>();
+            viewport.AddComponent<Image>().color = Color.clear;
+            
+            var viewportRect = viewport.GetComponent<RectTransform>();
+            viewportRect.anchorMin = Vector2.zero;
+            viewportRect.anchorMax = Vector2.one;
+            
+            // Content
+            var content = new GameObject("Content", typeof(RectTransform));
+            content.transform.SetParent(viewport.transform, false);
+            
+            combatLogText = content.AddComponent<Text>();
+            combatLogText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            combatLogText.fontSize = 14;
+            combatLogText.color = Color.white;
+            combatLogText.supportRichText = true;
+            combatLogText.alignment = TextAnchor.LowerLeft;
+            
+            var contentRect = content.GetComponent<RectTransform>();
+            contentRect.anchorMin = new Vector2(0, 0);
+            contentRect.anchorMax = new Vector2(1, 1);
+            contentRect.pivot = new Vector2(0.5f, 0);
+            contentRect.sizeDelta = new Vector2(0, 100);
+            
+            var fitter = content.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            
+            scrollRect.viewport = viewportRect;
+            scrollRect.content = contentRect;
+            scrollRect.vertical = true;
+            scrollRect.horizontal = false;
+        }
+        
+        void CreateActionButtons()
+        {
+            // Card Container
+            cardContainer = new GameObject("CardContainer", typeof(RectTransform));
+            cardContainer.transform.SetParent(combatPanel.transform, false);
+            
+            var containerRect = cardContainer.GetComponent<RectTransform>();
+            containerRect.anchorMin = new Vector2(0.1f, 0.05f);
+            containerRect.anchorMax = new Vector2(0.9f, 0.25f);
+            
+            // Bottom Buttons (Talk/Flee)
+            var bottomButtons = new GameObject("BottomButtons", typeof(RectTransform));
+            bottomButtons.transform.SetParent(combatPanel.transform, false);
+            
+            var bottomRect = bottomButtons.GetComponent<RectTransform>();
+            bottomRect.anchorMin = new Vector2(0.35f, 0.01f);
+            bottomRect.anchorMax = new Vector2(0.65f, 0.04f);
+            
+            var hlg = bottomButtons.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 10;
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            
+            // Talk Button
+            var talkBtn = CreateActionButton(bottomButtons.transform, "💬 대화", Color.green,
+                                           () => TryTalk());
+            
+            // Flee Button
+            var fleeBtn = CreateActionButton(bottomButtons.transform, "🏃 도망", Color.yellow,
+                                           () => TryFlee());
+        }
+        
+        GameObject CreateActionButton(Transform parent, string text, Color color, System.Action onClick)
+        {
+            var btn = new GameObject(text, typeof(RectTransform));
+            btn.transform.SetParent(parent, false);
+            
+            var btnComp = btn.AddComponent<Button>();
+            var btnImg = btn.AddComponent<Image>();
+            btnImg.color = color * 0.8f;
+            
+            var btnText = new GameObject("Text", typeof(RectTransform));
+            btnText.transform.SetParent(btn.transform, false);
+            var txt = btnText.AddComponent<Text>();
+            txt.text = text;
+            txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            txt.fontSize = 16;
+            txt.color = Color.white;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.fontStyle = FontStyle.Bold;
+            
+            var txtRect = btnText.GetComponent<RectTransform>();
+            txtRect.anchorMin = Vector2.zero;
+            txtRect.anchorMax = Vector2.one;
+            
+            btnComp.onClick.AddListener(() => onClick());
+            
+            return btn;
+        }
+        
+        public void StartCombat(Monster monster)
+        {
+            if (monster == null) return;
+            
+            currentMonster = monster;
+            isInCombat = true;
+            
+            // 초기 HP 저장
+            playerStartHP = player.HP;
+            monsterStartHP = monster.hp;
+            monster.currentHP = monster.hp;
+            
+            // 전투 로그 초기화
+            if (combatLogText != null)
+                combatLogText.text = "";
+            
+            // 메인 게임 패널 숨기기
+            if (Game.Instance?.gamePlayPanel != null)
+            {
+                mainGamePanel = Game.Instance.gamePlayPanel;
+                mainGamePanel.SetActive(false);
+            }
+            
+            // 전투 패널 표시
+            combatPanel.SetActive(true);
+            
+            // UI 초기화
+            if (monsterNameText != null)
+                monsterNameText.text = monster.name;
+            
+            UpdateUI();
+            
+            // 전투 시작 메시지
+            UpdateCombatLog($"<color=yellow>⚔️ {monster.name}과(와) 전투 시작!</color>");
+            
+            // 전투 모드 선택
+            ShowCombatModeSelection();
+        }
+        
+        void ShowCombatModeSelection()
+        {
+            var popup = UIHelper.CreatePanel(combatPanel, "ModeSelect");
+            
+            var bg = popup.GetComponent<Image>();
+            bg.color = new Color(0.1f, 0.1f, 0.1f, 0.95f);
+            
+            var popupRect = popup.GetComponent<RectTransform>();
+            popupRect.anchorMin = new Vector2(0.3f, 0.35f);
+            popupRect.anchorMax = new Vector2(0.7f, 0.65f);
+            
+            var title = UIHelper.CreateText(popup.transform, "Title", "전투 방식 선택", 24,
+                                          new Vector2(0.5f, 0.75f), Color.white);
+            title.fontStyle = FontStyle.Bold;
+            title.alignment = TextAnchor.MiddleCenter;
+            
+            // 자동 전투 버튼
+            var autoBtn = UIHelper.CreateButton(popup.transform, "Auto", "⚡ 빠른 자동 전투", 
+                                              new Vector2(0.5f, 0.5f), () =>
+            {
+                Destroy(popup);
+                isAutoMode = true;
+                StartCoroutine(QuickAutoBattle());
+            });
+            autoBtn.GetComponent<RectTransform>().sizeDelta = new Vector2(200, 50);
+            
+            // 수동 전투 버튼
+            var manualBtn = UIHelper.CreateButton(popup.transform, "Manual", "🎮 수동 전투",
+                                                new Vector2(0.5f, 0.3f), () =>
+            {
+                Destroy(popup);
+                isAutoMode = false;
+                StartManualCombat();
+            });
+            manualBtn.GetComponent<RectTransform>().sizeDelta = new Vector2(200, 50);
+        }
+        
+        void StartManualCombat()
+        {
+            UpdateCombatLog("<color=cyan>수동 전투 모드</color>");
+            
+            // 카드 초기화
+            if (combatSystem != null)
+            {
+                combatSystem.StartCombat(currentMonster);
+                combatSystem.DrawCards(3); // 초기 카드 3장 뽑기
+            }
+            
+            UpdateUI();
+            
+            // 턴 시작
+            StartCoroutine(ManualCombatLoop());
+        }
+        
+        IEnumerator ManualCombatLoop()
+        {
+            while (isInCombat && player.HP > 0 && currentMonster.currentHP > 0)
+            {
+                // 플레이어 턴 대기
+                yield return new WaitForSeconds(0.5f);
+                
+                // 몬스터 자동 공격
+                if (currentMonster.currentHP > 0 && Random.value < 0.3f)
+                {
+                    int damage = Random.Range(3, 8);
+                    player.HP -= damage;
+                    UpdateCombatLog($"<color=red>{currentMonster.name}의 공격! -{damage} HP</color>");
+                    UpdateUI();
+                    
+                    if (player.HP <= 0)
+                    {
+                        yield return StartCoroutine(ShowCombatResult(false));
+                        break;
+                    }
+                }
+                
+                yield return new WaitForSeconds(1f);
+            }
+        }
+        
+        IEnumerator QuickAutoBattle()
+        {
+            float playerCP = player.STR + player.DEX + player.INT + player.CON;
+            float monsterCP = currentMonster.cp;
+            float winChance = playerCP / (playerCP + monsterCP);
+            winChance = Mathf.Clamp(winChance, 0.1f, 0.9f);
+            
+            UpdateCombatLog($"<color=cyan>전투력 비교</color>");
+            UpdateCombatLog($"플레이어: {playerCP:F0} vs {currentMonster.name}: {monsterCP}");
+            yield return new WaitForSeconds(0.5f);
+            
+            UpdateCombatLog($"<color=yellow>승률: {(winChance * 100):F0}%</color>");
+            yield return new WaitForSeconds(0.5f);
+            
+            // 전투 시뮬레이션
+            int rounds = Random.Range(3, 8);
+            for (int i = 0; i < rounds; i++)
+            {
+                if (Random.value < winChance + 0.1f)
+                {
+                    int damage = Random.Range(5, 15);
+                    currentMonster.currentHP -= damage;
+                    UpdateCombatLog($"<color=green>플레이어 공격! {damage} 피해</color>");
+                }
+                else
+                {
+                    int damage = Random.Range(3, 10);
+                    player.HP -= damage;
+                    UpdateCombatLog($"<color=red>{currentMonster.name} 공격! {damage} 피해</color>");
+                }
+                
+                UpdateUI();
+                yield return new WaitForSeconds(0.3f);
+                
+                if (player.HP <= 0 || currentMonster.currentHP <= 0)
+                    break;
+            }
+            
+            // 전투 결과
+            bool victory = currentMonster.currentHP <= 0 || (player.HP > 0 && Random.value < winChance);
+            yield return StartCoroutine(ShowCombatResult(victory));
+        }
+        
+        IEnumerator ShowCombatResult(bool victory)
+        {
+            isInCombat = false;
+            
+            // 결과 팝업
+            var resultPopup = UIHelper.CreatePanel(combatPanel, "ResultPopup");
+            var popupRect = resultPopup.GetComponent<RectTransform>();
+            popupRect.anchorMin = new Vector2(0.25f, 0.3f);
+            popupRect.anchorMax = new Vector2(0.75f, 0.7f);
+            
+            var bg = resultPopup.GetComponent<Image>();
+            bg.color = victory ? new Color(0.1f, 0.3f, 0.1f, 0.95f) : new Color(0.3f, 0.1f, 0.1f, 0.95f);
+            
+            // 결과 타이틀
+            var titleText = UIHelper.CreateText(resultPopup.transform, "Title", 
+                                              victory ? "🎉 승리! 🎉" : "💀 패배... 💀", 32,
+                                              new Vector2(0.5f, 0.8f), 
+                                              victory ? Color.yellow : Color.red);
+            titleText.fontStyle = FontStyle.Bold;
+            titleText.alignment = TextAnchor.MiddleCenter;
+            
+            if (victory)
+            {
+                // 승리 보상
+                int expGain = currentMonster.exp;
+                int goldGain = currentMonster.gold;
+                
+                player.exp += expGain;
+                player.gold += goldGain;
+                
+                var rewardText = UIHelper.CreateText(resultPopup.transform, "Rewards",
+                                                   $"획득:\n⭐ 경험치 +{expGain}\n💰 골드 +{goldGain}", 20,
+                                                   new Vector2(0.5f, 0.5f), Color.white);
+                rewardText.alignment = TextAnchor.MiddleCenter;
+                
+                // 컬렉션 등록
+                if (Game.Instance?.collectionSystem != null)
+                {
+                    Game.Instance.collectionSystem.RegisterMonster(currentMonster.id, true);
+                }
+                
+                UpdateCombatLog($"<color=yellow>승리! 경험치 +{expGain}, 골드 +{goldGain}</color>");
+            }
+            else
+            {
+                // 패배 처리
+                player.HP = Mathf.Max(1, player.HP); // 최소 1 HP 유지
+                
+                var loseText = UIHelper.CreateText(resultPopup.transform, "LoseText",
+                                                 "간신히 도망쳤습니다...\nHP가 1로 회복됩니다.", 18,
+                                                 new Vector2(0.5f, 0.5f), Color.white);
+                loseText.alignment = TextAnchor.MiddleCenter;
+                
+                UpdateCombatLog("<color=red>패배... 간신히 도망쳤다.</color>");
+            }
+            
+            // 계속 버튼
+            var continueBtn = UIHelper.CreateButton(resultPopup.transform, "Continue", "계속하기",
+                                                  new Vector2(0.5f, 0.2f), () =>
+            {
+                Destroy(resultPopup);
+                EndCombat();
+            });
+            continueBtn.GetComponent<RectTransform>().sizeDelta = new Vector2(150, 40);
+            
+            yield return new WaitForSeconds(2f);
+        }
+        
+        void UpdateUI()
+        {
+            if (currentMonster == null) return;
+            
+            // HP 업데이트
+            int maxHP = 20 + (player.CON / 3);
+            playerHPText.text = $"{player.HP}/{maxHP}";
+            playerHPBar.fillAmount = (float)player.HP / maxHP;
+            
+            monsterHPText.text = $"{currentMonster.currentHP}/{currentMonster.hp}";
+            monsterHPBar.fillAmount = (float)currentMonster.currentHP / currentMonster.hp;
+            
+            // 에너지 업데이트
+            if (combatSystem != null && energyText != null)
+            {
+                energyText.text = $"⚡ {combatSystem.PlayerEnergy}/4";
+            }
+            
+            // 카드 업데이트 (수동 모드일 때만)
+            if (!isAutoMode)
+            {
+                UpdateCardDisplay();
+            }
+        }
+        
+        void UpdateCardDisplay()
+        {
+            // 기존 카드 제거
+            foreach (var btn in currentCardButtons)
+            {
+                if (btn != null) Destroy(btn);
+            }
+            currentCardButtons.Clear();
+            
+            if (cardContainer == null || combatSystem == null) return;
+            
+            // 현재 손패 가져오기
+            var hand = combatSystem.GetHand();
+            if (hand == null || hand.Count == 0) return;
+            
+            // 카드 버튼 생성
+            float spacing = 180f;
+            float startX = -(hand.Count - 1) * spacing / 2;
+            
+            for (int i = 0; i < hand.Count; i++)
+            {
+                var card = hand[i];
+                int index = i;
+                
+                var cardBtn = CreateCardButton(card, index);
+                cardBtn.transform.SetParent(cardContainer.transform, false);
+                
+                var cardRect = cardBtn.GetComponent<RectTransform>();
+                cardRect.anchorMin = new Vector2(0.5f, 0.5f);
+                cardRect.anchorMax = new Vector2(0.5f, 0.5f);
+                cardRect.anchoredPosition = new Vector2(startX + i * spacing, 0);
+                cardRect.sizeDelta = new Vector2(150, 200);
+                
+                currentCardButtons.Add(cardBtn);
+            }
+        }
+        
+        GameObject CreateCardButton(CombatCard card, int index)
+        {
+            var cardGO = new GameObject($"Card_{card.id}", typeof(RectTransform));
+            
+            var btn = cardGO.AddComponent<Button>();
+            var img = cardGO.AddComponent<Image>();
+            
+            // 카드 배경색
+            switch (card.cardType)
+            {
+                case CardType.Attack:
+                    img.color = new Color(0.5f, 0.1f, 0.1f, 0.9f);
+                    break;
+                case CardType.Defense:
+                    img.color = new Color(0.1f, 0.1f, 0.5f, 0.9f);
+                    break;
+                case CardType.Heal:
+                    img.color = new Color(0.1f, 0.5f, 0.1f, 0.9f);
+                    break;
+                case CardType.Buff:
+                    img.color = new Color(0.5f, 0.5f, 0.1f, 0.9f);
+                    break;
+                case CardType.Special:
+                    img.color = new Color(0.5f, 0.1f, 0.5f, 0.9f);
+                    break;
+            }
+            
+            // 카드 내용
+            var iconText = UIHelper.CreateText(cardGO.transform, "Icon", card.icon, 40,
+                                             new Vector2(0.5f, 0.75f), Color.white);
+            iconText.alignment = TextAnchor.MiddleCenter;
+            
+            var nameText = UIHelper.CreateText(cardGO.transform, "Name", card.name, 16,
+                                             new Vector2(0.5f, 0.55f), Color.white);
+            nameText.fontStyle = FontStyle.Bold;
+            nameText.alignment = TextAnchor.MiddleCenter;
+            
+            var descText = UIHelper.CreateText(cardGO.transform, "Desc", card.description, 12,
+                                             new Vector2(0.5f, 0.35f), new Color(0.9f, 0.9f, 0.9f, 1f));
+            descText.alignment = TextAnchor.MiddleCenter;
+            var descRect = descText.GetComponent<RectTransform>();
+            descRect.anchorMin = new Vector2(0.1f, 0.25f);
+            descRect.anchorMax = new Vector2(0.9f, 0.45f);
+            
+            var costText = UIHelper.CreateText(cardGO.transform, "Cost", $"⚡{card.energyCost}", 20,
+                                             new Vector2(0.85f, 0.85f), Color.yellow);
+            costText.fontStyle = FontStyle.Bold;
+            
+            // 버튼 클릭 이벤트
+            btn.onClick.AddListener(() => UseCard(index));
+            
+            // 에너지 부족 시 비활성화
+            if (combatSystem.PlayerEnergy < card.energyCost)
+            {
+                btn.interactable = false;
+                img.color = img.color * 0.5f;
+            }
+            
+            return cardGO;
+        }
+        
+        void UpdateCombatLog(string message)
+        {
+            if (combatLogText == null) return;
+            
+            combatLogText.text += message + "\n";
+            
+            Canvas.ForceUpdateCanvases();
+            var scrollRect = combatLogText.transform.parent.parent.GetComponent<ScrollRect>();
+            if (scrollRect != null)
+            {
+                scrollRect.verticalNormalizedPosition = 0;
+            }
+        }
+        
+        void UseCard(int index)
+        {
+            if (!isInCombat || combatSystem == null) return;
+            
+            var hand = combatSystem.GetHand();
+            if (hand == null || index >= hand.Count) return;
+            
+            var card = hand[index];
+            UpdateCombatLog($"<color=cyan>{card.name} 사용!</color>");
+            
+            // 카드 효과 적용
+            combatSystem.UseCard(index);
+            
+            // 몬스터에게 피해 (임시)
+            if (card.cardType == CardType.Attack)
+            {
+                int damage = Random.Range(card.minDamage, card.maxDamage + 1);
+                currentMonster.currentHP -= damage;
+                UpdateCombatLog($"<color=green>{damage} 피해!</color>");
+                
+                if (currentMonster.currentHP <= 0)
+                {
+                    StopAllCoroutines();
+                    StartCoroutine(ShowCombatResult(true));
+                    return;
+                }
+            }
+            else if (card.cardType == CardType.Heal)
+            {
+                int healAmount = Random.Range(card.minHeal, card.maxHeal + 1);
+                int oldHP = player.HP;
+                player.HP = Mathf.Min(player.HP + healAmount, 20 + (player.CON / 3));
+                int actualHeal = player.HP - oldHP;
+                UpdateCombatLog($"<color=green>HP +{actualHeal} 회복!</color>");
+            }
+            
+            UpdateUI();
+        }
+        
+        void TryTalk()
+        {
+            if (!isInCombat) return;
+            
+            if (player.DIV >= currentMonster.talkRequireDIV)
+            {
+                UpdateCombatLog($"<color=yellow>대화 성공! {currentMonster.name}이(가) 물러났다.</color>");
+                StartCoroutine(ShowCombatResult(true));
+            }
+            else
+            {
+                UpdateCombatLog($"<color=red>대화 실패! (필요 DIV: {currentMonster.talkRequireDIV})</color>");
+            }
+        }
+        
+        void TryFlee()
+        {
+            if (!isInCombat) return;
+            
+            float fleeChance = 0.3f + (player.DEX * 0.05f);
+            if (Random.value < fleeChance)
+            {
+                UpdateCombatLog("<color=yellow>도망 성공!</color>");
+                player.HP = Mathf.Max(1, player.HP - 5); // 도망 페널티
+                EndCombat();
+            }
+            else
+            {
+                UpdateCombatLog("<color=red>도망 실패!</color>");
+            }
+        }
+        
+        void OnCombatEnd()
+        {
+            EndCombat();
+        }
+        
+        void EndCombat()
+        {
+            isInCombat = false;
+            combatPanel.SetActive(false);
+            
+            // 메인 게임 패널 복원
+            if (mainGamePanel != null)
+            {
+                mainGamePanel.SetActive(true);
+            }
+            
+            // 스토리 계속
+            if (Game.Instance != null)
+            {
+                Game.Instance.storyEngine.ProcessChoice(0);
+                Game.Instance.SendMessage("UpdateDisplay", SendMessageOptions.DontRequireReceiver);
+            }
+        }
+        
+        void OnDestroy()
+        {
+            if (combatSystem != null)
+            {
+                combatSystem.OnLogUpdate -= UpdateCombatLog;
+                combatSystem.OnCombatEnd -= OnCombatEnd;
+            }
+        }
+    }
+}

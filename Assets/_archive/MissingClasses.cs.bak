@@ -1,0 +1,128 @@
+// Version: v83 - Missing Class Definitions
+using System;
+using System.Collections.Generic;
+
+namespace Sproject
+{
+    // Story related classes
+    [Serializable]
+    public class Story
+    {
+        public string id;
+        public string type = "Short"; // Short, Sub, Main
+        public int appearance = 1;
+        public int progressGain = 2;
+        public List<Condition> conditions = new List<Condition>();
+        public List<Paragraph> paragraphs = new List<Paragraph>();
+        public List<Choice> choices = new List<Choice>();
+        public List<Reward> rewards = new List<Reward>();
+        public List<Reward> penalties = new List<Reward>();
+    }
+    
+    [Serializable]
+    public class Choice
+    {
+        public string id;
+        public string text;
+        public string type = "Continue"; // StatProb, SkillGate, Continue
+        public int basePoint = 50;
+        public string statKey = "STR";
+        public string skillKey = "";
+        public string nextId = "";
+        public float successRate = 0.5f;
+    }
+    
+    [Serializable]
+    public class Reward
+    {
+        public string kind; // exp, gold, hp, mp, item, skill, fame, infamy, flag
+        public string key;
+        public int value;
+    }
+    
+    [Serializable]
+    public class Condition
+    {
+        public string mode = "AND"; // AND, OR
+        public List<ConditionEntry> entries = new List<ConditionEntry>();
+        
+        public bool Check(PlayerState player)
+        {
+            if (entries == null || entries.Count == 0) return true;
+            
+            if (mode == "OR")
+            {
+                foreach (var entry in entries)
+                {
+                    if (entry.Check(player)) return true;
+                }
+                return false;
+            }
+            else // AND
+            {
+                foreach (var entry in entries)
+                {
+                    if (!entry.Check(player)) return false;
+                }
+                return true;
+            }
+        }
+    }
+    
+    [Serializable]
+    public class ConditionEntry
+    {
+        public string kind; // stat, skill, item, title, progress
+        public string key;
+        public string op = ">="; // >=, <=, ==, !=
+        public int value;
+        
+        public bool Check(PlayerState player)
+        {
+            // Simple implementation - expand as needed
+            return true;
+        }
+    }
+    
+    [Serializable]
+    public class Paragraph
+    {
+        public string textKey;
+        public string text;
+    }
+    
+    // AI Behavior
+    [Serializable]
+    public class AIBehavior
+    {
+        public string name = "aggressive";
+        public float attackThreshold = 0.3f;
+        public float healThreshold = 0.3f;
+        public float specialThreshold = 0.2f;
+        public float defenseThreshold = 0.2f;
+    }
+    
+    // Negative Traits (v84 compatibility)
+    public enum NegativeTraitV84
+    {
+        None = 0,
+        TransparentHand = 1,
+        LoudAttacker = 2,
+        ObviousDefender = 3,
+        ShowStrongest = 4,
+        PredictableNext = 5
+    }
+    
+    // Trait Effects (v84 compatibility)
+    [Serializable]
+    public class TraitEffectV84
+    {
+        public string traitName;
+        public float attackBonus = 0;
+        public float defenseBonus = 0;
+        public float critBonus = 0;
+        public float evasionBonus = 0;
+        public int hpBonus = 0;
+        public int mpBonus = 0;
+    }
+}

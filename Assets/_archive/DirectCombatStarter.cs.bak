@@ -1,0 +1,141 @@
+// Version: v148 - Direct Combat Starter
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Sproject
+{
+    public class DirectCombatStarter : MonoBehaviour
+    {
+        void Start()
+        {
+            Debug.Log("[DirectCombatStarter] Starting...");
+            
+            // 바로 게임 시작
+            StartCoroutine(DirectStart());
+        }
+        
+        System.Collections.IEnumerator DirectStart()
+        {
+            yield return new WaitForSeconds(0.5f);
+            
+            // Canvas 찾기
+            var canvas = GameObject.Find("Canvas");
+            if (canvas == null)
+            {
+                Debug.Log("[DirectCombatStarter] Creating Canvas");
+                var canvasObj = new GameObject("Canvas");
+                canvas = canvasObj;
+                var canvasComp = canvasObj.AddComponent<Canvas>();
+                canvasComp.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvasObj.AddComponent<CanvasScaler>();
+                canvasObj.AddComponent<GraphicRaycaster>();
+            }
+            
+            // 간단한 메뉴
+            var panel = new GameObject("TestPanel");
+            panel.transform.SetParent(canvas.transform, false);
+            var rect = panel.AddComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            
+            var bg = panel.AddComponent<Image>();
+            bg.color = new Color(0.2f, 0.2f, 0.3f, 1f);
+            
+            // 제목
+            var titleObj = new GameObject("Title");
+            titleObj.transform.SetParent(panel.transform, false);
+            var titleRect = titleObj.AddComponent<RectTransform>();
+            titleRect.anchorMin = new Vector2(0.5f, 0.7f);
+            titleRect.anchorMax = new Vector2(0.5f, 0.7f);
+            titleRect.sizeDelta = new Vector2(400, 100);
+            
+            var titleText = titleObj.AddComponent<Text>();
+            titleText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            titleText.text = "전투 시스템 테스트";
+            titleText.fontSize = 40;
+            titleText.alignment = TextAnchor.MiddleCenter;
+            titleText.color = Color.white;
+            
+            // 전투 시작 버튼
+            var btnObj = new GameObject("CombatButton");
+            btnObj.transform.SetParent(panel.transform, false);
+            var btnRect = btnObj.AddComponent<RectTransform>();
+            btnRect.anchorMin = new Vector2(0.5f, 0.5f);
+            btnRect.anchorMax = new Vector2(0.5f, 0.5f);
+            btnRect.sizeDelta = new Vector2(200, 80);
+            
+            var btnImg = btnObj.AddComponent<Image>();
+            btnImg.color = new Color(0.8f, 0.3f, 0.3f, 1f);
+            
+            var btn = btnObj.AddComponent<Button>();
+            
+            var btnTextObj = new GameObject("Text");
+            btnTextObj.transform.SetParent(btnObj.transform, false);
+            var btnTextRect = btnTextObj.AddComponent<RectTransform>();
+            btnTextRect.anchorMin = Vector2.zero;
+            btnTextRect.anchorMax = Vector2.one;
+            
+            var btnText = btnTextObj.AddComponent<Text>();
+            btnText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            btnText.text = "전투 시작";
+            btnText.fontSize = 24;
+            btnText.alignment = TextAnchor.MiddleCenter;
+            btnText.color = Color.white;
+            
+            // 버튼 클릭 이벤트
+            btn.onClick.AddListener(() => {
+                Debug.Log("[DirectCombatStarter] Combat button clicked!");
+                StartCombat();
+            });
+            
+            Debug.Log("[DirectCombatStarter] UI Created");
+        }
+        
+        void StartCombat()
+        {
+            Debug.Log("[DirectCombatStarter] Starting combat...");
+            
+            // 플레이어 생성
+            var player = new PlayerState();
+            player.name = "테스트 플레이어";
+            player.HP = 20;
+            player.MP = 10;
+            player.level = 1;
+            
+            // 몬스터 생성
+            var monster = new Monster
+            {
+                id = "goblin_01",
+                name = "고블린",
+                cp = 10,
+                hp = 20,
+                currentHP = 20,
+                attack = 5,
+                defense = 2
+            };
+            
+            // DeckCombatSystem 생성
+            var combatSystem = new DeckCombatSystem(player, new InventorySystem());
+            
+            // DeckCombatUI 찾거나 생성
+            var combatUI = GetComponent<DeckCombatUI>();
+            if (combatUI == null)
+            {
+                Debug.Log("[DirectCombatStarter] Creating DeckCombatUI");
+                combatUI = gameObject.AddComponent<DeckCombatUI>();
+            }
+            
+            // 전투 시작
+            Debug.Log("[DirectCombatStarter] Initializing combat");
+            combatSystem.StartCombat(monster, null);
+            combatUI.InitializeCombat(combatSystem);
+            
+            // 테스트 패널 숨기기
+            var testPanel = GameObject.Find("TestPanel");
+            if (testPanel != null)
+                testPanel.SetActive(false);
+        }
+    }
+}

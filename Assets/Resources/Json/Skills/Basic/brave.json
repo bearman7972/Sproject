@@ -1,0 +1,9 @@
+{
+  "id": "brave",
+  "name": "용감함",
+  "tag": "positive",
+  "level": 1,
+  "description": "공격력 +2, 명성 +3. 용기 있는 자에게 주어지는 축복.",
+  "triggers": [],
+  "effects": []
+}

@@ -1,0 +1,111 @@
+// Version: v83 - Core Data Classes
+using UnityEngine;
+using System.Collections.Generic;
+
+namespace Sproject.Data
+{
+    // Monster Data
+    [System.Serializable]
+    [CreateAssetMenu(fileName = "Monster_", menuName = "Sproject/Monster Data")]
+    public class MonsterData : ScriptableObject
+    {
+        public string monsterId = "monster_";
+        public string monsterName = "New Monster";
+        public int cp = 10;
+        public int talkReqDiv = 10;
+        public string aiProfile = "aggressive";
+        
+        [Header("Stats")]
+        public int hp = 100;
+        public int atk = 10;
+        public int def = 5;
+        public float crit = 0.1f;
+        public float eva = 0.1f;
+        
+        [Header("Skills & Drops")]
+        public List<string> skills = new List<string>();
+        public List<string> drops = new List<string>();
+        public int dropChance = 30; // percentage
+        
+        [Header("Visuals")]
+        public Sprite portrait;
+        public Color themeColor = Color.red;
+    }
+    
+    // Story Data
+    [System.Serializable]
+    [CreateAssetMenu(fileName = "Story_", menuName = "Sproject/Story Data")]
+    public class StoryData : ScriptableObject
+    {
+        public string storyId = "story_";
+        public string storyTitle = "New Story";
+        public StoryType storyType = StoryType.Short;
+        public int weight = 1; // for weighted random selection
+        public int progressGain = 2;
+        
+        [Header("Requirements")]
+        public int minProgress = 0;
+        public int maxProgress = 999;
+        public int minLevel = 0;
+        public List<string> requiredItems = new List<string>();
+        public List<string> requiredSkills = new List<string>();
+        
+        [Header("Content")]
+        [TextArea(10, 20)]
+        public string storyText = "";
+        
+        [Header("Choices")]
+        public List<StoryChoice> choices = new List<StoryChoice>();
+        
+        [Header("Rewards")]
+        public int expReward = 0;
+        public int goldReward = 0;
+        public List<string> itemRewards = new List<string>();
+        public List<string> skillRewards = new List<string>();
+    }
+    
+    [System.Serializable]
+    public class StoryChoice
+    {
+        public string choiceText = "Continue";
+        public string choiceType = "Continue"; // StatProb, SkillGate, Continue
+        public string statKey = "STR";
+        public int basePoint = 50;
+        public string requiredSkill = "";
+        public string successStoryId = "";
+        public string failureStoryId = "";
+    }
+    
+    // Card Data
+    [System.Serializable]
+    [CreateAssetMenu(fileName = "Card_", menuName = "Sproject/Card Data")]
+    public class CardData : ScriptableObject
+    {
+        public string cardId = "card_";
+        public string cardName = "New Card";
+        public CardRarity rarity = CardRarity.Common;
+        public int energyCost = 1;
+        
+        [Header("Card Type")]
+        public string cardType = "Attack"; // Attack, Defense, Heal, Special
+        
+        [Header("Effects")]
+        public int damage = 0;
+        public int heal = 0;
+        public int shield = 0;
+        public float critBonus = 0;
+        public float evaBonus = 0;
+        
+        [Header("Special Effects")]
+        public bool stunTarget = false;
+        public bool drawCard = false;
+        public int energyGain = 0;
+        
+        [Header("Visuals")]
+        public Sprite cardArt;
+        public Color cardColor = Color.white;
+        
+        [TextArea(3, 5)]
+        public string description = "";
+    }
+}

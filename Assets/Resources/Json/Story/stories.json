@@ -1,0 +1,33 @@
+{
+  "stories": [
+    {
+      "id": "tutorial_01",
+      "type": "Short",
+      "appearance": 100,
+      "progressGain": 2,
+      "conditions": [],
+      "paragraphs": [
+        "당신은 긴 여행 끝에 작은 마을에 도착했습니다.",
+        "마을 사람들이 당신을 반갑게 맞이합니다."
+      ],
+      "choices": [
+        {
+          "id": "choice_1",
+          "textKey": "인사를 나눈다",
+          "choiceType": "Continue",
+          "basePoint": 0,
+          "statKey": "",
+          "skillKey": ""
+        }
+      ],
+      "rewards": [
+        {
+          "kind": "gold",
+          "key": "",
+          "value": 10
+        }
+      ],
+      "penalties": []
+    }
+  ]
+}

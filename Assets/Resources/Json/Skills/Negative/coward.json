@@ -1,0 +1,9 @@
+{
+  "id": "coward",
+  "name": "겁쟁이",
+  "tag": "negative",
+  "level": 1,
+  "description": "힘 -1, 회피 +5. 비겁함의 결과.",
+  "triggers": [],
+  "effects": []
+}

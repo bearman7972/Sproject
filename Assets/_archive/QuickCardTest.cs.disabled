@@ -1,0 +1,195 @@
+// Version: v85 - Quick Card Test
+using UnityEngine;
+using UnityEngine.UI;
+using System.Collections.Generic;
+
+namespace Sproject
+{
+    public class QuickCardTest : MonoBehaviour
+    {
+        private bool testStarted = false;
+        private GameObject cardContainer;
+        private List<GameObject> testCards = new List<GameObject>();
+        
+        void Start()
+        {
+            Debug.Log("[QuickCardTest] Started!");
+            CreateQuickTestButton();
+        }
+        
+        void CreateQuickTestButton()
+        {
+            var canvas = GameObject.Find("Canvas");
+            if (canvas == null) return;
+            
+            // Create quick test button
+            var buttonObj = new GameObject("QuickCardTestButton");
+            buttonObj.transform.SetParent(canvas.transform, false);
+            
+            var rect = buttonObj.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(0, 200);
+            rect.sizeDelta = new Vector2(300, 80);
+            
+            var img = buttonObj.AddComponent<Image>();
+            img.color = Color.red;
+            
+            var btn = buttonObj.AddComponent<Button>();
+            
+            var textObj = new GameObject("Text");
+            textObj.transform.SetParent(buttonObj.transform, false);
+            var text = textObj.AddComponent<Text>();
+            text.text = "QUICK CARD TEST\n(Click to spawn cards)";
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.fontSize = 20;
+            text.color = Color.white;
+            text.alignment = TextAnchor.MiddleCenter;
+            
+            var textRect = text.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.sizeDelta = Vector2.zero;
+            
+            btn.onClick.AddListener(SpawnTestCards);
+            
+            Debug.Log("[QuickCardTest] Button created!");
+        }
+        
+        void SpawnTestCards()
+        {
+            Debug.Log("[QuickCardTest] Spawning cards...");
+            
+            if (testStarted)
+            {
+                // Clear existing cards
+                foreach (var card in testCards)
+                {
+                    if (card != null) Destroy(card);
+                }
+                testCards.Clear();
+                testStarted = false;
+                return;
+            }
+            
+            testStarted = true;
+            
+            var canvas = GameObject.Find("Canvas");
+            if (canvas == null) return;
+            
+            // Create card container
+            if (cardContainer == null)
+            {
+                cardContainer = new GameObject("TestCardContainer");
+                cardContainer.transform.SetParent(canvas.transform, false);
+                var containerRect = cardContainer.GetComponent<RectTransform>() ?? cardContainer.AddComponent<RectTransform>();
+                containerRect.anchorMin = new Vector2(0.15f, 0);
+                containerRect.anchorMax = new Vector2(0.85f, 0.25f);
+                containerRect.offsetMin = Vector2.zero;
+                containerRect.offsetMax = Vector2.zero;
+            }
+            
+            // Create 5 test cards
+            for (int i = 0; i < 5; i++)
+            {
+                var card = CreateTestCard(i);
+                testCards.Add(card);
+            }
+            
+            Debug.Log($"[QuickCardTest] Created {testCards.Count} cards!");
+        }
+        
+        GameObject CreateTestCard(int index)
+        {
+            var cardObj = new GameObject($"TestCard_{index}");
+            cardObj.transform.SetParent(cardContainer.transform, false);
+            
+            var rect = cardObj.GetComponent<RectTransform>() ?? cardObj.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(100, 140);
+            
+            float xPos = -200 + (index * 100);
+            rect.anchoredPosition = new Vector2(xPos, 0);
+            
+            // Card background
+            var img = cardObj.AddComponent<Image>();
+            img.color = index % 2 == 0 ? new Color(0.5f, 0.5f, 0.5f, 0.95f) : new Color(0.3f, 0.4f, 0.7f, 0.95f);
+            
+            // Cost circle
+            var costObj = new GameObject("Cost");
+            costObj.transform.SetParent(cardObj.transform, false);
+            var costImg = costObj.AddComponent<Image>();
+            costImg.color = new Color(0.2f, 0.4f, 0.7f, 1f);
+            var costRect = costObj.GetComponent<RectTransform>();
+            costRect.anchorMin = new Vector2(0, 1);
+            costRect.anchorMax = new Vector2(0, 1);
+            costRect.anchoredPosition = new Vector2(15, -15);
+            costRect.sizeDelta = new Vector2(25, 25);
+            
+            var costText = new GameObject("CostText");
+            costText.transform.SetParent(costObj.transform, false);
+            var ct = costText.AddComponent<Text>();
+            ct.text = (index % 3 + 1).ToString();
+            ct.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            ct.fontSize = 18;
+            ct.color = Color.white;
+            ct.alignment = TextAnchor.MiddleCenter;
+            var ctRect = ct.GetComponent<RectTransform>();
+            ctRect.anchorMin = Vector2.zero;
+            ctRect.anchorMax = Vector2.one;
+            ctRect.sizeDelta = Vector2.zero;
+            
+            // Card name
+            var nameObj = new GameObject("Name");
+            nameObj.transform.SetParent(cardObj.transform, false);
+            var nameText = nameObj.AddComponent<Text>();
+            nameText.text = index < 3 ? "Strike" : "Defend";
+            nameText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            nameText.fontSize = 12;
+            nameText.color = Color.white;
+            nameText.alignment = TextAnchor.MiddleCenter;
+            nameText.fontStyle = FontStyle.Bold;
+            var nameRect = nameText.GetComponent<RectTransform>();
+            nameRect.anchorMin = new Vector2(0.5f, 0.75f);
+            nameRect.anchorMax = new Vector2(0.5f, 0.75f);
+            nameRect.sizeDelta = new Vector2(80, 20);
+            
+            // Card icon
+            var iconObj = new GameObject("Icon");
+            iconObj.transform.SetParent(cardObj.transform, false);
+            var iconText = iconObj.AddComponent<Text>();
+            iconText.text = index < 3 ? "⚔️" : "🛡️";
+            iconText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            iconText.fontSize = 24;
+            iconText.color = Color.white;
+            iconText.alignment = TextAnchor.MiddleCenter;
+            var iconRect = iconText.GetComponent<RectTransform>();
+            iconRect.anchorMin = new Vector2(0.5f, 0.5f);
+            iconRect.anchorMax = new Vector2(0.5f, 0.5f);
+            iconRect.sizeDelta = new Vector2(40, 40);
+            
+            // Card description
+            var descObj = new GameObject("Desc");
+            descObj.transform.SetParent(cardObj.transform, false);
+            var descText = descObj.AddComponent<Text>();
+            descText.text = index < 3 ? "Deal 6 damage" : "Gain 5 Block";
+            descText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            descText.fontSize = 10;
+            descText.color = Color.white;
+            descText.alignment = TextAnchor.MiddleCenter;
+            var descRect = descText.GetComponent<RectTransform>();
+            descRect.anchorMin = new Vector2(0.1f, 0.1f);
+            descRect.anchorMax = new Vector2(0.9f, 0.3f);
+            
+            // Add button
+            var btn = cardObj.AddComponent<Button>();
+            btn.onClick.AddListener(() => {
+                Debug.Log($"[QuickCardTest] Card {index} clicked!");
+                cardObj.transform.localScale = Vector3.one * 1.2f;
+            });
+            
+            return cardObj;
+        }
+    }
+}

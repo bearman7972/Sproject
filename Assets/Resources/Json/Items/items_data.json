@@ -1,0 +1,101 @@
+{
+  "items": [
+    {
+      "id": "potion_health",
+      "name": "체력 포션",
+      "description": "체력을 10 회복합니다",
+      "type": "consumable",
+      "price": 50,
+      "effect": {
+        "type": "heal",
+        "value": 10
+      }
+    },
+    {
+      "id": "rope",
+      "name": "밧줄",
+      "description": "튼튼한 밧줄입니다. 다양한 용도로 사용 가능합니다",
+      "type": "misc",
+      "price": 30
+    },
+    {
+      "id": "sword_basic",
+      "name": "기본 검",
+      "description": "평범한 철제 검입니다",
+      "type": "weapon",
+      "price": 100,
+      "stats": {
+        "attack": 5
+      }
+    },
+    {
+      "id": "potion_mana",
+      "name": "마나 포션",
+      "description": "마나를 5 회복합니다",
+      "type": "consumable",
+      "price": 30,
+      "effect": {
+        "type": "mana",
+        "value": 5
+      }
+    },
+    {
+      "id": "armor_leather",
+      "name": "가죽 갑옷",
+      "description": "가벼운 가죽 갑옷입니다",
+      "type": "armor",
+      "price": 80,
+      "stats": {
+        "defense": 3
+      }
+    },
+    {
+      "id": "staff_magic",
+      "name": "마법 지팡이",
+      "description": "마법 공격력을 증가시킵니다",
+      "type": "weapon",
+      "price": 150,
+      "stats": {
+        "magic": 7
+      }
+    },
+    {
+      "id": "ring_strength",
+      "name": "힘의 반지",
+      "description": "STR을 2 증가시킵니다",
+      "type": "accessory",
+      "price": 200,
+      "stats": {
+        "STR": 2
+      }
+    },
+    {
+      "id": "amulet_protection",
+      "name": "보호의 부적",
+      "description": "모든 피해를 1 감소시킵니다",
+      "type": "accessory",
+      "price": 300,
+      "stats": {
+        "defense": 1
+      }
+    },
+    {
+      "id": "scroll_teleport",
+      "name": "순간이동 주문서",
+      "description": "위험한 상황에서 탈출할 수 있습니다",
+      "type": "consumable",
+      "price": 100,
+      "effect": {
+        "type": "escape",
+        "value": 100
+      }
+    },
+    {
+      "id": "gem_ruby",
+      "name": "루비",
+      "description": "붉은 보석입니다. 상인이 비싸게 삽니다",
+      "type": "misc",
+      "price": 500
+    }
+  ]
+}

@@ -1,0 +1,395 @@
+// Version: v89.1 - Fixed BattleCard integration (recompile)
+using UnityEngine;
+using UnityEngine.UI;
+using Tools.UI.Card;
+using System.Collections.Generic;
+using System.Collections;
+
+namespace Sproject
+{
+    public class UiCardAdapter : MonoBehaviour
+    {
+        [Header("Card Prefab")]
+        public GameObject uiCardPrefab;  // UiCard's CardPrefabPure
+        
+        [Header("Drop Zones")]
+        public Transform handZone;
+        public Transform battlefieldZone;
+        
+        private Dictionary<BattleCard, UiCardComponent> cardMapping = new Dictionary<BattleCard, UiCardComponent>();
+        private CardBattleSystem battleSystem;
+        
+        void Awake()
+        {
+            // Try to find UiCard prefab if not assigned
+            if (uiCardPrefab == null)
+            {
+                uiCardPrefab = Resources.Load<GameObject>("CardPrefabPure");
+            }
+        }
+        
+        public void Initialize(CardBattleSystem system)
+        {
+            battleSystem = system;
+            
+            // Create hand zone if not exists
+            if (handZone == null)
+            {
+                var handObj = new GameObject("HandZone");
+                handObj.transform.SetParent(transform);
+                handZone = handObj.transform;
+                
+                // Add UiCard hand component
+                var handComponent = handObj.AddComponent<UiPlayerHand>();
+                if (handComponent != null)
+                {
+                    // Configure hand layout
+                    var handConfig = Resources.Load<UiCardParameters>("UiCardParameters");
+                    if (handConfig != null)
+                    {
+                        // Apply configuration
+                    }
+                }
+            }
+            
+            // Create battlefield zone if not exists
+            if (battlefieldZone == null)
+            {
+                var battleObj = new GameObject("BattlefieldZone");
+                battleObj.transform.SetParent(transform);
+                battlefieldZone = battleObj.transform;
+            }
+        }
+        
+        public GameObject CreateCard(BattleCard cardData)
+        {
+            if (uiCardPrefab == null)
+            {
+                Debug.LogError("[UiCardAdapter] Card prefab not found!");
+                return CreateFallbackCard(cardData);
+            }
+            
+            // Create UiCard instance
+            var cardObj = Instantiate(uiCardPrefab, handZone);
+            cardObj.name = $"Card_{cardData.id}";
+            
+            // Get UiCard component
+            var uiCard = cardObj.GetComponent<UiCardComponent>();
+            if (uiCard != null)
+            {
+                // Map our card data to UiCard
+                cardMapping[cardData] = uiCard;
+                
+                // Configure visual representation
+                SetupCardVisuals(cardObj, cardData);
+                
+                // Add interaction handler
+                AddInteractionHandler(cardObj, cardData);
+            }
+            
+            return cardObj;
+        }
+        
+        void SetupCardVisuals(GameObject cardObj, BattleCard cardData)
+        {
+            // Find card visual components
+            var renderers = cardObj.GetComponentsInChildren<SpriteRenderer>();
+            var texts = cardObj.GetComponentsInChildren<Text>();
+            var tmpTexts = cardObj.GetComponentsInChildren<TMPro.TextMeshProUGUI>();
+            
+            // Set card color based on type
+            Color cardColor = GetCardColor(cardData.cardType);
+            foreach (var renderer in renderers)
+            {
+                if (renderer.name.Contains("Background") || renderer.name.Contains("Base"))
+                {
+                    renderer.color = cardColor;
+                }
+            }
+            
+            // Set card texts
+            foreach (var text in texts)
+            {
+                if (text.name.Contains("Name") || text.name.Contains("Title"))
+                {
+                    text.text = cardData.name;
+                }
+                else if (text.name.Contains("Cost") || text.name.Contains("Mana"))
+                {
+                    text.text = cardData.cost.ToString();
+                }
+                else if (text.name.Contains("Attack") || text.name.Contains("Damage"))
+                {
+                    text.text = cardData.damage.ToString();
+                }
+                else if (text.name.Contains("Defense") || text.name.Contains("Health"))
+                {
+                    text.text = cardData.defense.ToString();
+                }
+                else if (text.name.Contains("Description") || text.name.Contains("Text"))
+                {
+                    text.text = cardData.description;
+                }
+            }
+            
+            // For TextMeshPro texts
+            foreach (var tmp in tmpTexts)
+            {
+                if (tmp.name.Contains("Name") || tmp.name.Contains("Title"))
+                {
+                    tmp.text = cardData.name;
+                }
+                else if (tmp.name.Contains("Cost") || tmp.name.Contains("Mana"))
+                {
+                    tmp.text = cardData.cost.ToString();
+                }
+                else if (tmp.name.Contains("Attack") || tmp.name.Contains("Damage"))
+                {
+                    tmp.text = cardData.damage.ToString();
+                }
+                else if (tmp.name.Contains("Defense") || tmp.name.Contains("Health"))
+                {
+                    tmp.text = cardData.defense.ToString();
+                }
+                else if (tmp.name.Contains("Description") || tmp.name.Contains("Text"))
+                {
+                    tmp.text = cardData.description;
+                }
+            }
+            
+            // Add icon if available
+            var iconObj = cardObj.transform.Find("Icon");
+            if (iconObj == null)
+            {
+                iconObj = new GameObject("Icon").transform;
+                iconObj.SetParent(cardObj.transform, false);
+                var iconText = iconObj.gameObject.AddComponent<Text>();
+                iconText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                iconText.fontSize = 36;
+                iconText.alignment = TextAnchor.MiddleCenter;
+                
+                var iconRect = iconObj.GetComponent<RectTransform>();
+                iconRect.anchorMin = new Vector2(0.5f, 0.5f);
+                iconRect.anchorMax = new Vector2(0.5f, 0.5f);
+                iconRect.sizeDelta = new Vector2(50, 50);
+            }
+            
+            var icon = iconObj.GetComponent<Text>();
+            if (icon != null)
+            {
+                icon.text = cardData.icon;
+            }
+        }
+        
+        void AddInteractionHandler(GameObject cardObj, BattleCard cardData)
+        {
+            // Add click handler
+            var button = cardObj.GetComponent<Button>();
+            if (button == null)
+            {
+                button = cardObj.AddComponent<Button>();
+            }
+            
+            button.onClick.RemoveAllListeners();
+            button.onClick.AddListener(() => OnCardClicked(cardData));
+            
+            // Add hover handler for tooltip
+            var trigger = cardObj.GetComponent<CardTooltipTrigger>();
+            if (trigger == null)
+            {
+                trigger = cardObj.AddComponent<CardTooltipTrigger>();
+            }
+            trigger.SetCard(cardData);
+        }
+        
+        void OnCardClicked(BattleCard card)
+        {
+            if (battleSystem == null) return;
+            
+            // Check if card can be played
+            if (!battleSystem.CanPlayCard(card))
+            {
+                Debug.Log($"Cannot play {card.name} - not enough energy or not your turn");
+                return;
+            }
+            
+            // Play the card through battle system
+            var index = battleSystem.Hand.IndexOf(card);
+            if (index >= 0)
+            {
+                battleSystem.PlayCard(index);
+                
+                // Move card to battlefield or discard
+                if (cardMapping.ContainsKey(card))
+                {
+                    var uiCard = cardMapping[card];
+                    MoveCardToBattlefield(uiCard);
+                }
+            }
+        }
+        
+        void MoveCardToBattlefield(UiCardComponent card)
+        {
+            // Use UiCard's animation system
+            if (card != null)
+            {
+                var targetPos = battlefieldZone.position;
+                card.MoveTo(targetPos, 0.5f, 0);
+                card.Disable();  // Disable further interaction
+                
+                // Remove from hand after animation
+                StartCoroutine(RemoveCardAfterDelay(card.gameObject, 1f));
+            }
+        }
+        
+        System.Collections.IEnumerator RemoveCardAfterDelay(GameObject card, float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            
+            // Fade out effect
+            var renderers = card.GetComponentsInChildren<SpriteRenderer>();
+            float fadeTime = 0.5f;
+            float elapsed = 0;
+            
+            while (elapsed < fadeTime)
+            {
+                elapsed += Time.deltaTime;
+                float alpha = 1f - (elapsed / fadeTime);
+                
+                foreach (var renderer in renderers)
+                {
+                    var color = renderer.color;
+                    color.a = alpha;
+                    renderer.color = color;
+                }
+                
+                yield return null;
+            }
+            
+            Destroy(card);
+        }
+        
+        GameObject CreateFallbackCard(BattleCard cardData)
+        {
+            // Fallback to our original card UI if UiCard prefab not found
+            var cardObj = new GameObject($"Card_{cardData.id}");
+            cardObj.transform.SetParent(handZone, false);
+            
+            var rect = cardObj.AddComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(100, 140);
+            
+            var bg = cardObj.AddComponent<Image>();
+            bg.color = GetCardColor(cardData.cardType);
+            
+            // Add texts
+            var nameObj = new GameObject("Name");
+            nameObj.transform.SetParent(cardObj.transform, false);
+            var nameText = nameObj.AddComponent<Text>();
+            nameText.text = cardData.name;
+            nameText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            nameText.fontSize = 12;
+            nameText.alignment = TextAnchor.MiddleCenter;
+            
+            var nameRect = nameObj.GetComponent<RectTransform>();
+            nameRect.anchorMin = new Vector2(0, 0.7f);
+            nameRect.anchorMax = new Vector2(1, 0.9f);
+            nameRect.offsetMin = Vector2.zero;
+            nameRect.offsetMax = Vector2.zero;
+            
+            // Add icon
+            var iconObj = new GameObject("Icon");
+            iconObj.transform.SetParent(cardObj.transform, false);
+            var iconText = iconObj.AddComponent<Text>();
+            iconText.text = cardData.icon;
+            iconText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            iconText.fontSize = 36;
+            iconText.alignment = TextAnchor.MiddleCenter;
+            
+            var iconRect = iconObj.GetComponent<RectTransform>();
+            iconRect.anchorMin = new Vector2(0, 0.3f);
+            iconRect.anchorMax = new Vector2(1, 0.7f);
+            iconRect.offsetMin = Vector2.zero;
+            iconRect.offsetMax = Vector2.zero;
+            
+            // Add button
+            var button = cardObj.AddComponent<Button>();
+            button.targetGraphic = bg;
+            button.onClick.AddListener(() => OnCardClicked(cardData));
+            
+            return cardObj;
+        }
+        
+        Color GetCardColor(BattleCardType type)
+        {
+            switch (type)
+            {
+                case BattleCardType.Attack:
+                    return new Color(0.8f, 0.2f, 0.2f, 1f);
+                case BattleCardType.Skill:
+                    return new Color(0.2f, 0.4f, 0.8f, 1f);
+                case BattleCardType.Power:
+                    return new Color(0.6f, 0.2f, 0.8f, 1f);
+                default:
+                    return new Color(0.3f, 0.3f, 0.4f, 1f);
+            }
+        }
+        
+        public void UpdateHand(List<BattleCard> hand)
+        {
+            // Clear existing cards
+            foreach (Transform child in handZone)
+            {
+                Destroy(child.gameObject);
+            }
+            cardMapping.Clear();
+            
+            // Create new cards
+            foreach (var card in hand)
+            {
+                CreateCard(card);
+            }
+            
+            // Let UiCard handle the layout
+            var handComponent = handZone.GetComponent<IUiPlayerHand>();
+            if (handComponent != null)
+            {
+                // UiCard will automatically arrange cards
+            }
+            else
+            {
+                // Fallback manual arrangement
+                ArrangeCards();
+            }
+        }
+        
+        void ArrangeCards()
+        {
+            var cards = new List<Transform>();
+            foreach (Transform child in handZone)
+            {
+                cards.Add(child);
+            }
+            
+            if (cards.Count == 0) return;
+            
+            float spacing = 110f;
+            float totalWidth = (cards.Count - 1) * spacing;
+            float startX = -totalWidth / 2;
+            
+            for (int i = 0; i < cards.Count; i++)
+            {
+                var rect = cards[i].GetComponent<RectTransform>();
+                if (rect != null)
+                {
+                    float x = startX + i * spacing;
+                    float y = Mathf.Abs(x) * 0.02f; // Slight curve
+                    rect.anchoredPosition = new Vector2(x, y);
+                    
+                    // Rotation for fan effect
+                    float angle = (i - cards.Count / 2f) * 3f;
+                    rect.localRotation = Quaternion.Euler(0, 0, angle);
+                }
+            }
+        }
+    }
+}

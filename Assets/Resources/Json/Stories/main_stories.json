@@ -1,0 +1,129 @@
+[
+  {
+    "id": "start",
+    "text": "당신은 작은 마을에서 눈을 뜹니다. 오늘부터 당신의 모험이 시작됩니다!",
+    "type": 0,
+    "progressGain": 2,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "마을 탐험하기",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "gold", "value": 10}],
+        "failPenalties": []
+      },
+      {
+        "text": "숲으로 향하기",
+        "stat": "STR",
+        "baseChance": 60,
+        "successRewards": [{"type": "exp", "value": 20}],
+        "failPenalties": [{"type": "hp", "value": -2}]
+      },
+      {
+        "text": "상인 만나기",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "village_explore",
+    "text": "마을은 평화롭습니다. 광장에서 사람들이 분주하게 움직이고 있습니다.",
+    "type": 0,
+    "progressGain": 2,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "주점 방문하기",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "gold", "value": -5}, {"type": "hp", "value": 5}],
+        "failPenalties": []
+      },
+      {
+        "text": "대장간 방문하기",
+        "stat": "STR",
+        "baseChance": 70,
+        "successRewards": [{"type": "exp", "value": 15}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "forest_adventure",
+    "text": "울창한 숲 속, 새들의 지저귐과 나뭇잎 스치는 소리가 들립니다.",
+    "type": 0,
+    "progressGain": 3,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "깊은 숲으로 들어가기",
+        "stat": "DEX",
+        "baseChance": 50,
+        "successRewards": [{"type": "exp", "value": 30}, {"type": "gold", "value": 20}],
+        "failPenalties": [{"type": "hp", "value": -5}]
+      },
+      {
+        "text": "안전한 길로 가기",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 10}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "goblin_encounter",
+    "text": "앞에 고블린이 나타났습니다! 녹색 피부의 작은 괴물이 당신을 노려보고 있습니다.",
+    "type": 0,
+    "progressGain": 3,
+    "conditions": [{"type": "progress", "minValue": 10}],
+    "choices": [
+      {
+        "text": "전투를 시작한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [],
+        "failPenalties": []
+      },
+      {
+        "text": "도망친다",
+        "stat": "DEX",
+        "baseChance": 70,
+        "successRewards": [],
+        "failPenalties": [{"type": "hp", "value": -3}]
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "mysterious_cave",
+    "text": "동굴 입구가 보입니다. 안에서 희미한 빛이 새어나오고 있습니다.",
+    "type": 0,
+    "progressGain": 4,
+    "conditions": [{"type": "progress", "minValue": 20}],
+    "choices": [
+      {
+        "text": "동굴 탐험하기",
+        "stat": "INT",
+        "baseChance": 60,
+        "successRewards": [{"type": "exp", "value": 50}, {"type": "gold", "value": 100}],
+        "failPenalties": [{"type": "hp", "value": -10}]
+      },
+      {
+        "text": "지나가기",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  }
+]

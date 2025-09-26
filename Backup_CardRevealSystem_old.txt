@@ -1,0 +1,66 @@
+// Version: v91 - Temporarily disabled for compilation fix
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Sproject
+{
+    // CardRevealSystem temporarily stubbed out to fix compilation
+    // TODO: Integrate with TraitSystem v84 classes
+    public class CardRevealSystem
+    {
+        public class RevealedCard
+        {
+            public int slotIndex;
+            public BattleCard card;
+            public string reason;
+            public bool isPlayerCard;
+        }
+        
+        private List<RevealedCard> playerRevealedCards = new List<RevealedCard>();
+        private List<RevealedCard> monsterRevealedCards = new List<RevealedCard>();
+        
+        public List<RevealedCard> PlayerRevealedCards => playerRevealedCards;
+        public List<RevealedCard> MonsterRevealedCards => monsterRevealedCards;
+        
+        public void InitializeTraits(List<string> playerTraitIds, List<string> monsterTraitIds)
+        {
+            // TODO: Implement with TraitSystem
+            Debug.Log("CardRevealSystem: InitializeTraits temporarily disabled");
+        }
+        
+        public void ProcessCardReveals(List<BattleCard> playerHand, List<BattleCard> monsterCards)
+        {
+            // TODO: Implement with TraitSystem
+        }
+        
+        public bool IsCardRevealed(bool isPlayer, int slotIndex)
+        {
+            return false;
+        }
+        
+        public RevealedCard GetRevealedCard(bool isPlayer, int slotIndex)
+        {
+            return null;
+        }
+        
+        public List<RevealedCard> GetPlayerRevealedCardsForAI()
+        {
+            return new List<RevealedCard>();
+        }
+        
+        public Dictionary<string, float> GetStatModifiers(bool isPlayer)
+        {
+            return new Dictionary<string, float>();
+        }
+        
+        public bool HasSpecialEffect(bool isPlayer, string effectName)
+        {
+            return false;
+        }
+        
+        public object GetSpecialEffectValue(bool isPlayer, string effectName)
+        {
+            return null;
+        }
+    }
+}

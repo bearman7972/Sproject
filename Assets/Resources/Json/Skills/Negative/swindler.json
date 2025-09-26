@@ -1,0 +1,9 @@
+{
+  "id": "swindler",
+  "name": "사기꾼",
+  "tag": "negative",
+  "level": 1,
+  "description": "신성 -2. 거짓말의 대가.",
+  "triggers": [],
+  "effects": []
+}

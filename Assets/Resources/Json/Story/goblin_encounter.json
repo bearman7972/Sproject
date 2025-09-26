@@ -1,0 +1,44 @@
+{
+  "id": "goblin_encounter",
+  "type": "Short",
+  "appearance": 50,
+  "progressGain": 2,
+  "conditions": [],
+  "paragraphs": [
+    {
+      "id": "start",
+      "text": "숲길을 걷던 중, 갑자기 덤불 속에서 고블린이 튀어나왔다!\n녹색 피부의 고블린이 당신을 향해 위협적으로 곤봉을 휘두르고 있다."
+    }
+  ],
+  "choices": [
+    {
+      "id": "fight",
+      "text": "싸운다",
+      "choiceType": "Continue",
+      "basePoint": 0,
+      "statKey": "",
+      "skillKey": "",
+      "nextId": "fight_result"
+    },
+    {
+      "id": "escape", 
+      "text": "도망친다",
+      "choiceType": "Continue",
+      "basePoint": 0,
+      "statKey": "",
+      "skillKey": "",
+      "nextId": "escape_result"
+    },
+    {
+      "id": "talk",
+      "text": "대화를 시도한다",
+      "choiceType": "Continue",
+      "basePoint": 0,
+      "statKey": "",
+      "skillKey": "",
+      "nextId": "talk_result"
+    }
+  ],
+  "rewards": [],
+  "penalties": []
+}

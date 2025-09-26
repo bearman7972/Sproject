@@ -1,0 +1,157 @@
+[
+  {
+    "id": "forest_lost_child",
+    "text": "숲에서 울고 있는 아이를 발견했습니다. '엄마를 찾을 수 없어요...'",
+    "type": 0,
+    "progressGain": 2,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "아이를 마을로 데려간다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "fame", "value": 8}, {"type": "exp", "value": 10}],
+        "failPenalties": []
+      },
+      {
+        "text": "부모를 찾아준다",
+        "stat": "INT",
+        "baseChance": 60,
+        "successRewards": [{"type": "fame", "value": 15}, {"type": "gold", "value": 30}],
+        "failPenalties": [{"type": "hp", "value": -3}]
+      },
+      {
+        "text": "무시하고 지나간다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "infamy", "value": 3}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "forest_fairy_circle",
+    "text": "버섯이 원형으로 자란 요정의 고리를 발견했습니다. 신비한 기운이 느껴집니다.",
+    "type": 0,
+    "progressGain": 2,
+    "conditions": [{"type": "progress", "minValue": 10}],
+    "choices": [
+      {
+        "text": "고리 안으로 들어간다",
+        "stat": "MNT",
+        "baseChance": 50,
+        "successRewards": [{"type": "mp", "value": 10}, {"type": "exp", "value": 25}],
+        "failPenalties": [{"type": "mp", "value": -5}, {"type": "hp", "value": -5}]
+      },
+      {
+        "text": "주변을 조사한다",
+        "stat": "INT",
+        "baseChance": 70,
+        "successRewards": [{"type": "item", "key": "fairy_dust", "value": 1}],
+        "failPenalties": []
+      },
+      {
+        "text": "빠르게 지나간다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 5}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "forest_hunter_trap",
+    "text": "사냥꾼의 덫에 걸린 늑대를 발견했습니다. 늑대가 당신을 애처롭게 바라봅니다.",
+    "type": 0,
+    "progressGain": 2,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "늑대를 풀어준다",
+        "stat": "DEX",
+        "baseChance": 55,
+        "successRewards": [{"type": "fame", "value": 5}, {"type": "item", "key": "wolf_fang", "value": 1}],
+        "failPenalties": [{"type": "hp", "value": -8}]
+      },
+      {
+        "text": "사냥꾼을 기다린다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "gold", "value": 20}],
+        "failPenalties": []
+      },
+      {
+        "text": "늑대를 죽인다",
+        "stat": "STR",
+        "baseChance": 75,
+        "successRewards": [{"type": "gold", "value": 35}, {"type": "infamy", "value": 5}],
+        "failPenalties": [{"type": "hp", "value": -10}]
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "forest_ancient_tree",
+    "text": "거대한 고목을 발견했습니다. 나무에서 희미한 목소리가 들리는 것 같습니다.",
+    "type": 0,
+    "progressGain": 3,
+    "conditions": [{"type": "progress", "minValue": 20}],
+    "choices": [
+      {
+        "text": "나무와 대화를 시도한다",
+        "stat": "DIV",
+        "baseChance": 40,
+        "successRewards": [{"type": "exp", "value": 50}, {"type": "skill", "key": "nature_whisper", "value": 1}],
+        "failPenalties": [{"type": "mp", "value": -7}]
+      },
+      {
+        "text": "나무를 만져본다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "hp", "value": 5}, {"type": "mp", "value": 5}],
+        "failPenalties": []
+      },
+      {
+        "text": "나무껍질을 채취한다",
+        "stat": "INT",
+        "baseChance": 60,
+        "successRewards": [{"type": "item", "key": "ancient_bark", "value": 1}],
+        "failPenalties": [{"type": "infamy", "value": 2}]
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "forest_bandit_ambush",
+    "text": "숲길을 걷던 중 산적들이 나타났습니다! '금품을 내놓지 않으면 죽음이다!'",
+    "type": 0,
+    "progressGain": 3,
+    "conditions": [{"type": "progress", "minValue": 15}],
+    "choices": [
+      {
+        "text": "전투를 시작한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [],
+        "failPenalties": []
+      },
+      {
+        "text": "협상을 시도한다",
+        "stat": "DIV",
+        "baseChance": 45,
+        "successRewards": [{"type": "exp", "value": 20}],
+        "failPenalties": [{"type": "gold", "value": -50}]
+      },
+      {
+        "text": "빠르게 도망친다",
+        "stat": "DEX",
+        "baseChance": 65,
+        "successRewards": [{"type": "exp", "value": 15}],
+        "failPenalties": [{"type": "hp", "value": -10}, {"type": "gold", "value": -30}]
+      }
+    ],
+    "rewards": []
+  }
+]

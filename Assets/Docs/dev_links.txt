@@ -1,0 +1,124 @@
+# Sproject 개발 링크 모음 (v1~v164)
+
+## 초기 개발 (v1~v50)
+https://claude.ai/share/912613d9-6b6f-42bb-8555-e33776902da8
+https://claude.ai/share/9510a60a-6ed4-466b-8b52-36622aa1121f
+https://claude.ai/share/02874843-ed69-475d-be7f-20b874c0548d
+https://claude.ai/share/d66729e9-a20a-4be2-83a8-ae5e0a1c4114
+https://claude.ai/share/438a18bf-2e16-4a31-8426-3b133dd2b89c
+
+## 중기 개발 (v51~v100)
+https://claude.ai/share/ff431d3b-880e-493e-ba4d-cc4ecc4fa237
+https://claude.ai/share/e765acae-827f-43ac-81d5-64bf0233becf
+https://claude.ai/share/8d43dd91-5b32-475e-9ada-677536cc1dc5
+https://claude.ai/share/b5383eae-5dbf-458b-9d91-ac7c3d8af861
+https://claude.ai/share/ef3d0378-cea6-46a5-8736-c7d38d848ed2
+
+## 전투 시스템 개발 (v101~v150)
+https://claude.ai/share/13839657-b790-42d1-bc7d-ee25ba92d168
+https://claude.ai/share/beef474c-4eb2-40ed-9875-0d91a2a8e5f1
+https://claude.ai/share/7e2ed6db-9736-475f-a4d9-ebfacd67eca8
+https://claude.ai/share/3baf1529-c63f-4712-a599-511b13f66762
+https://claude.ai/share/7478568f-6b51-4b15-95f6-ac983a8bf67a
+https://claude.ai/share/f4a48961-e0cd-4da3-9be0-e82349d7abac
+https://claude.ai/share/c3044c96-979b-4343-b49c-9b2edaede2e0
+https://claude.ai/share/d40dddd8-973f-43e1-b9b0-fb3fe819f4f5
+https://claude.ai/share/f85604e7-afdd-41e9-87bc-6ff2b560a105
+https://claude.ai/share/963adadb-417a-4227-8fd1-12595091edac
+
+## CardCombat 시스템 (v151~v164)
+https://claude.ai/share/1c7ceca3-0a0e-4646-b720-2c7578c0d441
+https://claude.ai/share/287d3994-dd9c-4340-a5ee-fd3b2de9c11f
+https://claude.ai/share/67b5e557-8c70-40f0-bf0a-a24199a9f080
+https://claude.ai/share/1b56f405-6742-4c19-9277-b269c2bb2eac
+https://claude.ai/share/29ee7425-4caa-4a84-bde3-1bb1fc8db7a7
+https://claude.ai/share/a13e914e-7a89-4d80-ba65-d2ec1246f8ef
+https://claude.ai/share/33bb3c9a-c6f9-4d9b-9f39-2ede24f46f7e
+https://claude.ai/share/7b28e663-8f3f-47d2-bc90-4a0df21b5351
+https://claude.ai/share/faa2af1c-21c8-47c7-b7f0-0136421912b4
+https://claude.ai/share/b1fba0f4-ee32-48fd-92d7-387ef3665f9e
+https://claude.ai/share/28336839-8754-4382-9e3f-b7b60d4ec732
+https://claude.ai/share/18d0a443-42e6-4bb2-945c-4e8bd0a176b5
+https://claude.ai/share/df7e5d84-d357-47a4-a3ff-bb9e5d9c0e82
+https://claude.ai/share/f022ccb9-4e70-4a3f-a6b0-744d149a1e8d
+https://claude.ai/share/867d4556-85b0-4d38-b23c-ba4e3b58e329
+https://claude.ai/share/6288c7fd-9c3d-4f58-9e21-66ddf014727a
+https://claude.ai/share/c37cfdda-a3f8-4b25-850e-c0167065da86
+https://claude.ai/share/43452132-3823-4b28-8007-30cabfcd1952
+https://claude.ai/share/55ce5322-b2f0-4b2a-880d-368ab0c24e855
+https://claude.ai/share/6d6d2177-7d0b-42f3-88d5-12e3c8151ea5
+https://claude.ai/share/efdb9307-e944-40ec-ab1f-fef646cddb65
+https://claude.ai/share/e76ab697-ad10-4213-b71c-c2df2f89ef5f
+https://claude.ai/share/bd85ee9a-0356-4c50-9f74-e6ff7178b13f
+https://claude.ai/share/ebbececc-b329-4f95-90f6-e16faa5514a5
+https://claude.ai/share/2fd2456c-d5e3-4d69-8d40-3ebdd695ff2d
+https://claude.ai/share/b5f5894c-75d7-4186-bdb5-60f1f0a95f0c
+https://claude.ai/share/7c2f0827-9903-432e-b91d-500f34b84788
+https://claude.ai/share/7842124d-e80f-4e0a-809c-934735b2776e
+https://claude.ai/share/5dca3903-c677-48ef-9b22-32a39b315fc9
+https://claude.ai/share/e8d93a39-7508-49da-ac28-c1fa48aeffb9
+https://claude.ai/share/d0c616f4-f138-48bb-8c8b-b28155552208
+https://claude.ai/share/f28cb262-3d07-47ba-97c6-89e9996702c3
+https://claude.ai/share/c829c4ef-c9a6-4a78-acb3-1be9de538f8c
+https://claude.ai/share/4be4072a-1355-4a95-a4a4-b4a3b4bf124d
+https://claude.ai/share/46d4c502-ab2b-4597-a9d8-c24bc596774b
+https://claude.ai/share/630c9ee2-e020-4e2e-a6ea-8f64498189fb
+https://claude.ai/share/e203b7bd-dd31-4cc5-aa67-06f6746bc079
+https://claude.ai/share/32fb09fb-efff-4fcf-86bc-37808cc96263
+https://claude.ai/share/a4cb1156-adc3-43b8-9db4-98de7c832c0e
+https://claude.ai/share/452a07e6-842f-4080-95c8-f69a3d93f98d
+https://claude.ai/share/590fd5e3-01f0-4555-ada2-ddaedb092480
+https://claude.ai/share/8a8ec4a6-bcd8-4884-9743-35931b31295c
+https://claude.ai/share/fd8d7129-9020-4200-aa29-a54a0f298b6c
+https://claude.ai/share/8852a80e-781d-4372-b169-e42882250e85
+https://claude.ai/share/7cab376b-6d6d-49f6-a99e-d639087d9921
+https://claude.ai/share/a071861a-279b-4406-8486-d0a2d162106d
+https://claude.ai/share/2e52616b-b8d5-4490-ace4-deef72cf1305
+https://claude.ai/share/97bd8649-32a3-4e7a-a366-7e3ab4a506c2
+https://claude.ai/share/ac2f357f-d634-458a-9107-8937a83b8f71
+https://claude.ai/share/c6b4d87a-6956-40d3-9613-6f5369f77a40
+https://claude.ai/share/3bb9e584-6d5b-4070-bd86-e35038b3d9b8
+https://claude.ai/share/87f5dabd-38e8-4cee-971a-f25316b66477
+https://claude.ai/share/10de6ab6-d408-4088-8de4-d0ad862be308
+https://claude.ai/share/beeacc1a-63ef-4ce5-b067-d2e50932f286
+https://claude.ai/share/5cd79ee5-55ac-41c6-b8f4-75c500fb94bd
+https://claude.ai/share/7cc62a71-a746-45ae-be17-ee4066d2dc1a
+https://claude.ai/share/960fb00f-5752-402b-bef1-2e30f95a871a
+https://claude.ai/share/4df352b7-600e-44e3-bb3c-378471afe575
+https://claude.ai/share/2015c5cc-f406-46b6-9b71-b9ef045f9bdd
+https://claude.ai/share/514ccdc6-f07c-415a-8286-8b3e4814a9e2
+https://claude.ai/share/eb75448c-dff3-436c-9dfa-190f637f8602
+https://claude.ai/share/41254d78-fc1f-4f1a-951e-3399b0951c04
+https://claude.ai/share/3b811d4b-e256-498b-b83e-cd31384ae2d6
+https://claude.ai/share/7a911068-a1e0-4c50-be96-44da1614c495
+https://claude.ai/share/ea6f3389-d6cd-4819-b52e-42a687dacede
+
+## v164-v200 (MCP 통합 후 - 공유 불가)
+- 2025-09-12: CardCombat 버그수정 (중복배치, HP바, 실시간전투)
+- ChatGPT 분석 결과 반영 - 슬롯↔인벤 겷침/순서문제
+- SlotManager 시스템 설계
+- v165 완료: SlotManager 구현 - 원자적연산/디바운스250ms/SetParent(false)/LayoutRebuilder통합
+- v166 완료: 카드겹침문제 2차수정 - HorizontalLayoutGroup제거/수동배치/SetParent(null)과정추가/sizeDelta고정
+- v167 완료: CardView완전재작성 - UI자동찾기/anchoredPosition/원위치관리/전투애니간소화
+- v168 완료: 컴파일 에러 수정 - Deselect/Collapse 메서드 재컴파일 트리거 - PlayOK
+- v169 완료: 카드 UI 깨짐 버그 수정 - SetParent(null) 제거, 부모 참조 안전처리 - PlayOK
+- v170 완료: 카드 스킨 분리 버그 해결 - SetParent(false), 리셋 시 잔여카드 완전정리 - PlayOK
+- v171 완료: 카드 스킨 분리 버그 완전 해결 - RectTransformUtility, Canvas.ForceUpdateCanvases, CleanupDuplicates - PlayOK
+- v172 완료: DragLayer 명확히 추가, 잉여카드 버그 해결 - PlayOK
+- v173 완료: 자식 Canvas 제거, 완전한 정리 로직 - PlayOK
+- v174 완료: 더블클릭 경로 수정, isMoving 플래그, TryQuickPlace 재작성 - PlayOK
+- v175 완료: 카드 증발 버그 해결 - CardInstance.instanceId 추가, GameObject 이름 고유화, 중복 제거 로직 instanceId 기반으로 변경 - PlayOK(Warning만)
+- v176 완료: 카드 UI 분리 버그 해결 - sizeDelta/anchor/pivot 설정 추가, RemoveChildCanvases 타이밍 개선, maskable=false 설정
+- v177 완료: 카드시스템 3대 버그 수정 - 회수시 blocksRaycasts=true 강제, 손패 재정렬(RecalculateHandPosition), 드래그시 자식요소 보호(childElements), 전투연출 복원(RevealAndMoveMonsterCards, CardClashAnimation) - PlayOK
+- v178 완료: CardCombat 통합파이프라인 구축 - 단일진실원(uid기반 cardViewsByUid), 배치/회수 단일화(RequestPlaceCard/RequestReturnCard), 상태검증가드(ValidateBattleState), DragLayer자동정리, 1초마다 상태검증루틴 - PlayOK
+- v179-195: CardCombat 드래그&드롭 시스템 - SlotView 구현, DropZone 처리, 통합 파이프라인 최적화
+- v196 완료: 전투 후 입력 차단 해결 - isProcessingAction 플래그 확실한 해제, 모든 카드 blocksRaycasts=true 강제, 오버레이 패널 raycastTarget=false
+- v197 완료: 전투 후 카드 재생성 - PostBattleCardFix 임시 클래스 생성, EndCombat() 후 DrawCards() 호출 보장
+- v198 완료: ChatGPT 통합가이드 적용 - VSArea/PlayerField 레이아웃(58%/42%), DragCanvas 방식 통일, feature_flags.json 구현, StateGuard 루틴, BattleLog 시스템
+- v199 완료: 레이캐스트 문제 수정 - 모든 장식 패널 raycastTarget=false, DragCanvas sortingOrder=1000, VSArea/PlayerField 정확한 비율, BattleLog 680x120 중앙 배치
+- v200 완료: Main씬 원상복구 - 테스트씬들 _sandbox 이동, EventSystem/Canvas 1세트 확인, Build Settings 정리 - PlayOK
+
+## 다음 세션 시작 방법
+1. MCP 서버 연결
+2. "v200 시작, SEED 읽어줘"
+3. 필요시 이 파일에서 특정 링크 참조

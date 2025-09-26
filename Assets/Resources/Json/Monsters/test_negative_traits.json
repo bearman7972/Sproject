@@ -1,0 +1,92 @@
+[
+    {
+        "id": "test_goblin_reveal",
+        "name": "투명한 고블린",
+        "description": "플레이어의 2번째 카드를 볼 수 있는 고블린",
+        "icon": "👁️👺",
+        "hp": 40,
+        "attack": 10,
+        "defense": 5,
+        "cp": 60,
+        "negativeTraits": ["test_reveal_second"],
+        "skills": [],
+        "aiProfile": "aggressive",
+        "rewards": {
+            "exp": 30,
+            "gold": 20,
+            "cardDropChance": 0.3
+        }
+    },
+    {
+        "id": "weak_orc",
+        "name": "허술한 오크",
+        "description": "첫 번째 카드가 항상 보이는 오크",
+        "icon": "🐗👁️",
+        "hp": 70,
+        "attack": 15,
+        "defense": 8,
+        "cp": 100,
+        "negativeTraits": ["transparent_hand_1"],
+        "skills": ["block_stance"],
+        "aiProfile": "defensive",
+        "rewards": {
+            "exp": 50,
+            "gold": 35,
+            "cardDropChance": 0.4
+        }
+    },
+    {
+        "id": "predictable_mage",
+        "name": "예측 가능한 마법사",
+        "description": "다음 행동이 미리 보이는 마법사",
+        "icon": "🔮🧙",
+        "hp": 55,
+        "attack": 12,
+        "defense": 4,
+        "cp": 120,
+        "negativeTraits": ["predictable_pattern"],
+        "skills": ["magic_missile", "shield"],
+        "aiProfile": "balanced",
+        "rewards": {
+            "exp": 60,
+            "gold": 45,
+            "cardDropChance": 0.5
+        }
+    },
+    {
+        "id": "loud_warrior",
+        "name": "시끄러운 전사",
+        "description": "공격 카드만 보이는 전사",
+        "icon": "📢⚔️",
+        "hp": 90,
+        "attack": 18,
+        "defense": 10,
+        "cp": 140,
+        "negativeTraits": ["loud_attacker"],
+        "skills": ["enrage", "heavy_strike"],
+        "aiProfile": "aggressive",
+        "rewards": {
+            "exp": 70,
+            "gold": 50,
+            "cardDropChance": 0.4
+        }
+    },
+    {
+        "id": "obvious_guardian",
+        "name": "뻔한 수호자",
+        "description": "방어 카드가 항상 보이는 수호자",
+        "icon": "🛡️👀",
+        "hp": 100,
+        "attack": 12,
+        "defense": 15,
+        "cp": 130,
+        "negativeTraits": ["obvious_defender"],
+        "skills": ["iron_will", "defensive_stance"],
+        "aiProfile": "defensive",
+        "rewards": {
+            "exp": 65,
+            "gold": 40,
+            "cardDropChance": 0.35
+        }
+    }
+]

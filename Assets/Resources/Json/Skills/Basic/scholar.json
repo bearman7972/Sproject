@@ -1,0 +1,9 @@
+{
+  "id": "scholar",
+  "name": "학자",
+  "tag": "positive",
+  "level": 1,
+  "description": "지능 +2, MP +5. 지식의 힘을 아는 자.",
+  "triggers": [],
+  "effects": []
+}

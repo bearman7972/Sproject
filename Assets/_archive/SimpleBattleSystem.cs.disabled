@@ -1,0 +1,826 @@
+// Version: v141 - 실시간 HP 업데이트 추가
+using System.Collections.Generic;
+using UnityEngine;
+using System.Collections;
+
+namespace Sproject
+{
+    public class SimpleBattleSystem
+    {
+        // 기본 정보
+        private PlayerState player;
+        private Monster currentMonster;
+        
+        // 전투 상태
+        private bool isInCombat = false;
+        private bool isPlayerTurn = true;
+        private int roundCount = 0;
+        
+        // HP
+        private int playerMaxHP;
+        private int playerCurrentHP;
+        private int monsterMaxHP;
+        private int monsterCurrentHP;
+        
+        // 카드
+        private List<SimpleCard> playerCards = new List<SimpleCard>();
+        private List<SimpleCard> monsterCards = new List<SimpleCard>();
+        private SimpleCard selectedPlayerCard;
+        private SimpleCard selectedMonsterCard;
+        
+        // 점수
+        private int playerWins = 0;
+        private int monsterWins = 0;
+        private int drawCount = 0;
+        
+        // 전투 상태 효과
+        private int comboCount = 0;  // 연속 콤보
+        private int playerPowerBonus = 0;  // 파워 보너스
+        private int monsterPowerBonus = 0;
+        private bool playerHasShield = false;  // 방패 상태
+        private bool monsterHasShield = false;
+        private SimpleCard lastPlayerCard = null;  // 마지막 사용 카드
+        
+        // 이벤트
+        public delegate void CombatLog(string message, Color color);
+        public event CombatLog OnLogUpdate;
+        public delegate void CombatUIUpdate();
+        public event CombatUIUpdate OnUIUpdate;
+        public delegate void RoundResult(SimpleCard playerCard, SimpleCard monsterCard, RoundOutcome outcome);
+        public event RoundResult OnRoundComplete;
+        public delegate void CombatEnd(bool victory, int expGain, int goldGain);
+        public event CombatEnd OnCombatEnd;
+        
+        // Properties
+        public bool IsInCombat => isInCombat;
+        public bool IsPlayerTurn => isPlayerTurn;
+        public Monster CurrentMonster => currentMonster;
+        public int RoundCount => roundCount;
+        public List<SimpleCard> PlayerCards => playerCards;
+        public int PlayerHP => playerCurrentHP;
+        public int PlayerMaxHP => playerMaxHP;
+        public int MonsterHP => monsterCurrentHP;
+        public int MonsterMaxHP => monsterMaxHP;
+        public int PlayerWins => playerWins;
+        public int MonsterWins => monsterWins;
+        
+        public SimpleBattleSystem(PlayerState playerState)
+        {
+            player = playerState;
+        }
+        
+        public void StartCombat(Monster monster)
+        {
+            currentMonster = monster;
+            isInCombat = true;
+            isPlayerTurn = true;
+            roundCount = 0;
+            playerWins = 0;
+            monsterWins = 0;
+            drawCount = 0;
+            
+            // HP 설정
+            playerMaxHP = 20 + (player.CON / 3);
+            playerCurrentHP = player.HP;
+            monsterMaxHP = monster.hp;
+            monsterCurrentHP = monster.hp;
+            
+            // 카드 생성
+            GeneratePlayerCards();
+            GenerateMonsterCards();
+            
+            OnLogUpdate?.Invoke($"=== {monster.name}과(와) 전투 시작! ===", Color.yellow);
+            OnLogUpdate?.Invoke($"카드를 선택하세요! (선승 {GetWinCondition()}판)", Color.white);
+            OnUIUpdate?.Invoke();
+        }
+        
+        void GeneratePlayerCards()
+        {
+            playerCards.Clear();
+            
+            // 전투력 기반 카드 수 (4~6장)
+            int totalCP = CalculatePlayerCP();
+            int cardCount = 4;
+            if (totalCP > 200) cardCount = 6;
+            else if (totalCP > 100) cardCount = 5;
+            
+            // 기본 공격/방어/회피 카드
+            for (int i = 0; i < 3; i++)
+            {
+                var cardType = (CardActionType)i;
+                int power = 5 + (player.STR / 10);
+                
+                // 스탯 보너스
+                switch (cardType)
+                {
+                    case CardActionType.Attack:
+                        power += player.STR / 5;
+                        break;
+                    case CardActionType.Defense:
+                        power += player.DEX / 5;
+                        break;
+                    case CardActionType.Evade:
+                        power += player.INT / 5;
+                        break;
+                }
+                
+                playerCards.Add(new SimpleCard
+                {
+                    name = GetCardName(cardType),
+                    actionType = cardType,
+                    power = power,
+                    icon = GetCardIcon(cardType),
+                    isUsed = false,
+                    isSpecial = false,
+                    critChance = 0.1f + (player.INT / 500f),
+                    description = GetCardDescription(cardType),
+                    skillType = CardSkillType.None,
+                    comboPoints = 0
+                });
+            }
+            
+            // 스킬 카드 추가
+            if (cardCount >= 4)
+            {
+                // 파워업 카드
+                playerCards.Add(new SimpleCard
+                {
+                    name = "강화",
+                    actionType = CardActionType.Attack,
+                    power = 3,
+                    icon = "⚡",
+                    skillType = CardSkillType.PowerUp,
+                    isUsed = false,
+                    isSpecial = false,
+                    critChance = 0.1f,
+                    comboPoints = 0,
+                    description = "다음 카드 파워 +5"
+                });
+            }
+            
+            if (cardCount >= 5)
+            {
+                // 방패 카드
+                playerCards.Add(new SimpleCard
+                {
+                    name = "철벽",
+                    actionType = CardActionType.Defense,
+                    power = 8,
+                    icon = "🛡️",
+                    skillType = CardSkillType.Shield,
+                    isUsed = false,
+                    isSpecial = false,
+                    critChance = 0.05f,
+                    comboPoints = 0,
+                    description = "2턴간 피해 감소"
+                });
+            }
+            
+            if (cardCount >= 6)
+            {
+                // 콤보 카드
+                playerCards.Add(new SimpleCard
+                {
+                    name = "연속기",
+                    actionType = CardActionType.Attack,
+                    power = 10,
+                    icon = "🌀",
+                    skillType = CardSkillType.Combo,
+                    isSpecial = true,
+                    isUsed = false,
+                    critChance = 0.2f,
+                    comboPoints = 2,
+                    description = "콤보 발동!"
+                });
+            }
+            
+            // 무기 특수 카드
+            if (!string.IsNullOrEmpty(player.equips?.weapon))
+            {
+                var weaponCard = new SimpleCard
+                {
+                    name = "무기술",
+                    actionType = CardActionType.Attack,
+                    power = 15 + (player.STR / 3),
+                    icon = "⚔️",
+                    skillType = CardSkillType.DoubleStrike,
+                    isSpecial = true,
+                    isUsed = false,
+                    critChance = 0.3f,
+                    description = "2회 공격!"
+                };
+                
+                if (playerCards.Count > 3)
+                    playerCards[3] = weaponCard;
+                else
+                    playerCards.Add(weaponCard);
+            }
+        }
+        
+        string GetCardDescription(CardActionType type)
+        {
+            switch (type)
+            {
+                case CardActionType.Attack:
+                    return "회피에 강함";
+                case CardActionType.Defense:
+                    return "공격에 강함";
+                case CardActionType.Evade:
+                    return "방어에 강함";
+                default:
+                    return "";
+            }
+        }
+        
+        void GenerateMonsterCards()
+        {
+            monsterCards.Clear();
+            
+            // 몬스터 CP 기반 카드 수
+            int cardCount = 3;
+            if (currentMonster.cp > 50) cardCount = 4;
+            if (currentMonster.cp > 100) cardCount = 5;
+            
+            // 기본 카드
+            for (int i = 0; i < 3; i++)
+            {
+                var cardType = (CardActionType)i;
+                int power = currentMonster.attack / 2 + Random.Range(-1, 3);
+                
+                monsterCards.Add(new SimpleCard
+                {
+                    name = GetCardName(cardType),
+                    actionType = cardType,
+                    power = power,
+                    icon = GetCardIcon(cardType),
+                    isUsed = false,
+                    isSpecial = false,
+                    critChance = 0.05f + (currentMonster.cp / 1000f),
+                    description = GetCardDescription(cardType),
+                    skillType = CardSkillType.None,
+                    comboPoints = 0
+                });
+            }
+            
+            // 몬스터 특수 카드
+            if (cardCount >= 4)
+            {
+                monsterCards.Add(new SimpleCard
+                {
+                    name = "광폭화",
+                    actionType = CardActionType.Attack,
+                    power = currentMonster.attack,
+                    icon = "😡",
+                    skillType = CardSkillType.PowerUp,
+                    isSpecial = true,
+                    isUsed = false,
+                    description = "다음 공격 강화",
+                    comboPoints = 0,
+                    critChance = 0.1f
+                });
+            }
+            
+            if (cardCount >= 5)
+            {
+                monsterCards.Add(new SimpleCard
+                {
+                    name = "흡혈",
+                    actionType = CardActionType.Attack,
+                    power = currentMonster.attack / 2,
+                    icon = "🩸",
+                    skillType = CardSkillType.LifeSteal,
+                    isSpecial = false,
+                    isUsed = false,
+                    description = "체력 흡수",
+                    comboPoints = 0,
+                    critChance = 0.15f
+                });
+            }
+        }
+        
+        void ProcessSkillEffects(SimpleCard card, bool isPlayer)
+        {
+            if (card.skillType == CardSkillType.None) return;
+            
+            switch (card.skillType)
+            {
+                case CardSkillType.PowerUp:
+                    if (isPlayer)
+                    {
+                        playerPowerBonus += 5;
+                        OnLogUpdate?.Invoke("⚡ 파워 업! 다음 카드 +5 파워", Color.cyan);
+                    }
+                    else
+                    {
+                        monsterPowerBonus += 5;
+                        OnLogUpdate?.Invoke("⚡ 몬스터 파워 업!", Color.red);
+                    }
+                    break;
+                    
+                case CardSkillType.Shield:
+                    if (isPlayer)
+                    {
+                        playerHasShield = true;
+                        OnLogUpdate?.Invoke("🛡️ 방패 생성!", Color.cyan);
+                    }
+                    else
+                    {
+                        monsterHasShield = true;
+                        OnLogUpdate?.Invoke("🛡️ 몬스터 방패!", Color.red);
+                    }
+                    break;
+                    
+                case CardSkillType.Combo:
+                    if (comboCount > 0)
+                    {
+                        card.power += comboCount * 3;
+                        OnLogUpdate?.Invoke($"🌀 콤보 발동! +{comboCount * 3} 파워", Color.yellow);
+                    }
+                    break;
+            }
+        }
+        
+        int CalculateDamage(SimpleCard card, bool isPlayer)
+        {
+            int damage = card.power;
+            
+            // 파워 보너스 적용
+            if (isPlayer)
+            {
+                damage += playerPowerBonus;
+                playerPowerBonus = 0;  // 사용 후 초기화
+            }
+            else
+            {
+                damage += monsterPowerBonus;
+                monsterPowerBonus = 0;
+            }
+            
+            // 콤보 보너스
+            if (isPlayer && comboCount > 1)
+            {
+                damage += comboCount * 2;
+            }
+            
+            // 특수 카드 보너스
+            if (card.isSpecial)
+            {
+                damage = (int)(damage * 1.5f);
+            }
+            
+            return damage;
+        }
+        
+        int CalculatePlayerCP()
+        {
+            // 플레이어 전투력 계산
+            int cp = player.level * 10;
+            cp += player.STR + player.DEX + player.INT + player.DIV;
+            cp += player.CON / 2 + player.MNT / 2;
+            return cp;
+        }
+        
+        public void SelectPlayerCard(int index)
+        {
+            if (!isInCombat || !isPlayerTurn) return;
+            if (index < 0 || index >= playerCards.Count) return;
+            if (playerCards[index].isUsed) 
+            {
+                OnLogUpdate?.Invoke("이미 사용한 카드입니다!", Color.red);
+                return;
+            }
+            
+            selectedPlayerCard = playerCards[index];
+            isPlayerTurn = false;
+            
+            OnLogUpdate?.Invoke($"플레이어: {selectedPlayerCard.icon} {selectedPlayerCard.name} 선택!", Color.cyan);
+            
+            // 몬스터 자동 선택 (0.5초 후)
+            MonoBehaviour mb = GameObject.FindFirstObjectByType<MonoBehaviour>();
+            if (mb != null)
+            {
+                mb.StartCoroutine(MonsterSelectCard());
+            }
+        }
+        
+        System.Collections.IEnumerator MonsterSelectCard()
+        {
+            yield return new WaitForSeconds(0.5f);
+            
+            // 사용 가능한 카드 찾기
+            List<SimpleCard> availableCards = new List<SimpleCard>();
+            foreach (var card in monsterCards)
+            {
+                if (!card.isUsed)
+                    availableCards.Add(card);
+            }
+            
+            if (availableCards.Count == 0)
+            {
+                // 모든 카드 사용함 - 재생성
+                foreach (var card in monsterCards)
+                    card.isUsed = false;
+                availableCards = monsterCards;
+            }
+            
+            // AI 선택 (간단한 전략)
+            SimpleCard chosen = null;
+            
+            // 플레이어 카드에 대한 대응
+            if (selectedPlayerCard != null)
+            {
+                // 상성에 맞는 카드 우선 선택 (50% 확률)
+                if (Random.value < 0.5f)
+                {
+                    var counter = GetCounterAction(selectedPlayerCard.actionType);
+                    foreach (var card in availableCards)
+                    {
+                        if (card.actionType == counter)
+                        {
+                            chosen = card;
+                            break;
+                        }
+                    }
+                }
+            }
+            
+            // 랜덤 선택
+            if (chosen == null)
+            {
+                chosen = availableCards[Random.Range(0, availableCards.Count)];
+            }
+            
+            selectedMonsterCard = chosen;
+            OnLogUpdate?.Invoke($"{currentMonster.name}: {selectedMonsterCard.icon} {selectedMonsterCard.name} 선택!", Color.red);
+            
+            yield return new WaitForSeconds(0.5f);
+            
+            // 라운드 결과 처리
+            ProcessRound();
+        }
+        
+        void ProcessRound()
+        {
+            if (selectedPlayerCard == null || selectedMonsterCard == null) return;
+            
+            roundCount++;
+            OnLogUpdate?.Invoke($"\n--- 라운드 {roundCount} 결과 ---", Color.yellow);
+            
+            // 스킬 효과 처리 (전투 전)
+            ProcessSkillEffects(selectedPlayerCard, true);
+            ProcessSkillEffects(selectedMonsterCard, false);
+            
+            // 상성 판정
+            RoundOutcome outcome = DetermineOutcome(selectedPlayerCard, selectedMonsterCard);
+            
+            // 카드 사용 처리
+            selectedPlayerCard.isUsed = true;
+            selectedMonsterCard.isUsed = true;
+            
+            // 콤보 체크
+            if (outcome == RoundOutcome.PlayerWin)
+            {
+                comboCount++;
+                if (comboCount > 1)
+                {
+                    OnLogUpdate?.Invoke($"🔥 {comboCount} 콤보!", Color.yellow);
+                }
+            }
+            else
+            {
+                comboCount = 0;
+            }
+            
+            // 결과 적용
+            int damage = 0;
+            switch (outcome)
+            {
+                case RoundOutcome.PlayerWin:
+                    damage = CalculateDamage(selectedPlayerCard, true);
+                    
+                    // 방패 체크
+                    if (monsterHasShield)
+                    {
+                        damage = damage / 2;
+                        monsterHasShield = false;
+                        OnLogUpdate?.Invoke($"🛡️ 몬스터 방패가 피해를 감소시켰다!", Color.blue);
+                    }
+                    
+                    monsterCurrentHP -= damage;
+                    playerWins++;
+                    OnUIUpdate?.Invoke();  // 실시간 HP 업데이트
+                    
+                    // 크리티컬 체크
+                    if (Random.value < selectedPlayerCard.critChance)
+                    {
+                        damage = (int)(damage * 1.5f);
+                        OnLogUpdate?.Invoke($"⚡ 크리티컬! {damage} 피해!", Color.yellow);
+                    }
+                    else
+                    {
+                        OnLogUpdate?.Invoke($"💥 플레이어 승리! {damage} 피해!", Color.green);
+                    }
+                    
+                    // 체력 흡수
+                    if (selectedPlayerCard.skillType == CardSkillType.LifeSteal)
+                    {
+                        int heal = damage / 3;
+                        playerCurrentHP = Mathf.Min(playerCurrentHP + heal, playerMaxHP);
+                        OnLogUpdate?.Invoke($"💚 체력 흡수! +{heal} HP", Color.green);
+                        OnUIUpdate?.Invoke();  // 실시간 HP 업데이트
+                    }
+                    break;
+                    
+                case RoundOutcome.MonsterWin:
+                    damage = CalculateDamage(selectedMonsterCard, false);
+                    
+                    // 방패 체크
+                    if (playerHasShield)
+                    {
+                        damage = damage / 2;
+                        playerHasShield = false;
+                        OnLogUpdate?.Invoke($"🛡️ 방패가 피해를 감소시켰다!", Color.cyan);
+                    }
+                    
+                    playerCurrentHP -= damage;
+                    monsterWins++;
+                    OnUIUpdate?.Invoke();  // 실시간 HP 업데이트
+                    OnLogUpdate?.Invoke($"💔 몬스터 승리! {damage} 피해!", Color.red);
+                    
+                    // 반격 체크
+                    if (lastPlayerCard != null && lastPlayerCard.skillType == CardSkillType.Counter)
+                    {
+                        int counterDamage = damage / 2;
+                        monsterCurrentHP -= counterDamage;
+                        OnLogUpdate?.Invoke($"⚔️ 반격! {counterDamage} 피해를 되돌려줬다!", Color.magenta);
+                        OnUIUpdate?.Invoke();  // 실시간 HP 업데이트
+                    }
+                    break;
+                    
+                case RoundOutcome.Draw:
+                    drawCount++;
+                    OnLogUpdate?.Invoke($"🤝 무승부! (파워 차이: {Mathf.Abs(selectedPlayerCard.power - selectedMonsterCard.power)})", Color.gray);
+                    break;
+            }
+            
+            // 더블 스트라이크
+            if (selectedPlayerCard.skillType == CardSkillType.DoubleStrike && outcome == RoundOutcome.PlayerWin)
+            {
+                int secondDamage = damage / 2;
+                monsterCurrentHP -= secondDamage;
+                OnLogUpdate?.Invoke($"⚔️ 추가 공격! {secondDamage} 피해!", Color.cyan);
+                OnUIUpdate?.Invoke();  // 실시간 HP 업데이트
+            }
+            
+            lastPlayerCard = selectedPlayerCard;
+            
+            // 이벤트 발생
+            OnRoundComplete?.Invoke(selectedPlayerCard, selectedMonsterCard, outcome);
+            
+            // HP 체크
+            if (playerCurrentHP <= 0 || monsterCurrentHP <= 0)
+            {
+                EndCombat();
+                return;
+            }
+            
+            // 승부 체크 (선승 조건)
+            int winCondition = GetWinCondition();
+            if (playerWins >= winCondition || monsterWins >= winCondition)
+            {
+                EndCombat();
+                return;
+            }
+            
+            // 모든 카드 사용 체크
+            bool playerAllUsed = true;
+            bool monsterAllUsed = true;
+            
+            foreach (var card in playerCards)
+            {
+                if (!card.isUsed) playerAllUsed = false;
+            }
+            
+            foreach (var card in monsterCards)
+            {
+                if (!card.isUsed) monsterAllUsed = false;
+            }
+            
+            // 카드 리셋
+            if (playerAllUsed)
+            {
+                OnLogUpdate?.Invoke("플레이어 카드 리셋!", Color.cyan);
+                foreach (var card in playerCards)
+                    card.isUsed = false;
+            }
+            
+            if (monsterAllUsed)
+            {
+                OnLogUpdate?.Invoke("몬스터 카드 리셋!", Color.magenta);
+                foreach (var card in monsterCards)
+                    card.isUsed = false;
+            }
+            
+            // 다음 턴
+            selectedPlayerCard = null;
+            selectedMonsterCard = null;
+            isPlayerTurn = true;
+            
+            OnUIUpdate?.Invoke();
+            OnLogUpdate?.Invoke($"\n다음 카드를 선택하세요! (플레이어 {playerWins}승 / 몬스터 {monsterWins}승)", Color.white);
+        }
+        
+        RoundOutcome DetermineOutcome(SimpleCard playerCard, SimpleCard monsterCard)
+        {
+            // 상성 체크
+            // 공격 > 회피, 회피 > 방어, 방어 > 공격
+            
+            bool playerAdvantage = false;
+            bool monsterAdvantage = false;
+            
+            if (playerCard.actionType == CardActionType.Attack && monsterCard.actionType == CardActionType.Evade)
+                playerAdvantage = true;
+            else if (playerCard.actionType == CardActionType.Evade && monsterCard.actionType == CardActionType.Defense)
+                playerAdvantage = true;
+            else if (playerCard.actionType == CardActionType.Defense && monsterCard.actionType == CardActionType.Attack)
+                playerAdvantage = true;
+                
+            if (monsterCard.actionType == CardActionType.Attack && playerCard.actionType == CardActionType.Evade)
+                monsterAdvantage = true;
+            else if (monsterCard.actionType == CardActionType.Evade && playerCard.actionType == CardActionType.Defense)
+                monsterAdvantage = true;
+            else if (monsterCard.actionType == CardActionType.Defense && playerCard.actionType == CardActionType.Attack)
+                monsterAdvantage = true;
+            
+            // 같은 타입이면 파워 비교
+            if (playerCard.actionType == monsterCard.actionType)
+            {
+                if (playerCard.power > monsterCard.power + 2)
+                    return RoundOutcome.PlayerWin;
+                else if (monsterCard.power > playerCard.power + 2)
+                    return RoundOutcome.MonsterWin;
+                else
+                    return RoundOutcome.Draw;
+            }
+            
+            // 상성 우위
+            if (playerAdvantage)
+                return RoundOutcome.PlayerWin;
+            else if (monsterAdvantage)
+                return RoundOutcome.MonsterWin;
+            
+            return RoundOutcome.Draw;
+        }
+        
+        CardActionType GetCounterAction(CardActionType action)
+        {
+            switch (action)
+            {
+                case CardActionType.Attack:
+                    return CardActionType.Defense;
+                case CardActionType.Defense:
+                    return CardActionType.Evade;
+                case CardActionType.Evade:
+                    return CardActionType.Attack;
+                default:
+                    return CardActionType.Attack;
+            }
+        }
+        
+        int GetWinCondition()
+        {
+            // 카드 수에 따른 선승 조건
+            int maxCards = Mathf.Max(playerCards.Count, monsterCards.Count);
+            return (maxCards / 2) + 1; // 과반수 승리
+        }
+        
+        string GetCardName(CardActionType type)
+        {
+            switch (type)
+            {
+                case CardActionType.Attack:
+                    return "공격";
+                case CardActionType.Defense:
+                    return "방어";
+                case CardActionType.Evade:
+                    return "회피";
+                default:
+                    return "??";
+            }
+        }
+        
+        string GetCardIcon(CardActionType type)
+        {
+            switch (type)
+            {
+                case CardActionType.Attack:
+                    return "⚔️";
+                case CardActionType.Defense:
+                    return "🛡️";
+                case CardActionType.Evade:
+                    return "💨";
+                default:
+                    return "❓";
+            }
+        }
+        
+        void EndCombat()
+        {
+            isInCombat = false;
+            
+            // 승부 판정
+            bool victory = false;
+            
+            if (playerCurrentHP <= 0)
+            {
+                OnLogUpdate?.Invoke("\n💀 패배...", Color.red);
+                player.HP = 1; // 최소 HP
+            }
+            else if (monsterCurrentHP <= 0)
+            {
+                victory = true;
+                OnLogUpdate?.Invoke($"\n🎉 승리! (HP로 결정)", Color.yellow);
+            }
+            else if (playerWins >= GetWinCondition())
+            {
+                victory = true;
+                OnLogUpdate?.Invoke($"\n🎉 승리! ({playerWins}승 {monsterWins}패)", Color.yellow);
+            }
+            else
+            {
+                OnLogUpdate?.Invoke($"\n💀 패배... ({playerWins}승 {monsterWins}패)", Color.red);
+                player.HP = Mathf.Max(1, playerCurrentHP);
+            }
+            
+            // 플레이어 HP 업데이트
+            player.HP = playerCurrentHP;
+            
+            // 보상 계산
+            int expGain = 0;
+            int goldGain = 0;
+            
+            if (victory)
+            {
+                expGain = currentMonster.exp;
+                goldGain = currentMonster.gold;
+                
+                // 완승 보너스
+                if (monsterWins == 0)
+                {
+                    expGain = (int)(expGain * 1.5f);
+                    goldGain = (int)(goldGain * 1.5f);
+                    OnLogUpdate?.Invoke("완벽한 승리! 보너스 +50%", Color.yellow);
+                }
+                
+                player.exp += expGain;
+                player.gold += goldGain;
+            }
+            
+            OnCombatEnd?.Invoke(victory, expGain, goldGain);
+        }
+    }
+    
+    // 향상된 카드 클래스
+    [System.Serializable]
+    public class SimpleCard
+    {
+        public string name = "";
+        public string icon = "";
+        public CardActionType actionType = CardActionType.Attack;
+        public int power = 5;
+        public bool isUsed = false;
+        public bool isSpecial = false;
+        public CardSkillType skillType = CardSkillType.None;
+        public int comboPoints = 0;  // 콤보 포인트
+        public float critChance = 0.1f;  // 크리티컬 확률
+        public string description = "";
+    }
+    
+    // 스킬 타입 추가
+    public enum CardSkillType
+    {
+        None,
+        PowerUp,      // 다음 카드 파워 증가
+        Shield,       // 방어력 증가
+        LifeSteal,    // 체력 흡수
+        DoubleStrike, // 2회 공격
+        Counter,      // 반격
+        Combo,        // 콤보 트리거
+        Buff,         // 버프 부여
+        Debuff        // 디버프 부여
+    }
+    
+    public enum CardActionType
+    {
+        Attack,  // 공격 - 회피에 강함
+        Defense, // 방어 - 공격에 강함
+        Evade    // 회피 - 방어에 강함
+    }
+    
+    public enum RoundOutcome
+    {
+        PlayerWin,
+        MonsterWin,
+        Draw
+    }
+}

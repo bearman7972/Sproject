@@ -1,0 +1,278 @@
+// Version: v85 - Combat Test Runner
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Sproject
+{
+    public class CombatTestRunner : MonoBehaviour
+    {
+        void Start()
+        {
+            Debug.Log("[CombatTestRunner] Starting combat test in 1 second...");
+            Invoke("StartTestCombat", 1f);
+        }
+        
+        void StartTestCombat()
+        {
+            Debug.Log("[CombatTestRunner] Initiating test combat");
+            
+            // Find or create Game instance
+            var game = Game.Instance;
+            if (game == null)
+            {
+                Debug.LogError("[CombatTestRunner] Game.Instance is null!");
+                var gameRoot = GameObject.Find("GameRoot");
+                if (gameRoot != null)
+                {
+                    game = gameRoot.GetComponent<Game>();
+                    if (game == null)
+                    {
+                        Debug.LogError("[CombatTestRunner] No Game component on GameRoot!");
+                        return;
+                    }
+                }
+                else
+                {
+                    Debug.LogError("[CombatTestRunner] No GameRoot found!");
+                    return;
+                }
+            }
+            
+            // Initialize player if needed
+            if (game.player == null)
+            {
+                Debug.Log("[CombatTestRunner] Creating test player");
+                game.player = new PlayerState
+                {
+                    name = "TestPlayer",
+                    HP = 20,
+                    MP = 10,
+                    STR = 10,
+                    DEX = 10,
+                    INT = 10,
+                    DIV = 10,
+                    CON = 10,
+                    MNT = 10
+                };
+            }
+            
+            // Create test monster
+            var monster = new Monster
+            {
+                id = "test_goblin",
+                name = "테스트 고블린",
+                cp = 15,
+                hp = 30,
+                currentHP = 30,
+                attack = 5,
+                defense = 2,
+                attackSpeed = 1.0f,
+                exp = 50,
+                gold = 30
+            };
+            
+            Debug.Log($"[CombatTestRunner] Starting combat with {monster.name}");
+            
+            // Create DeckCombatSystem if not exists
+            if (game.deckCombatSystem == null)
+            {
+                Debug.Log("[CombatTestRunner] Creating new DeckCombatSystem");
+                game.deckCombatSystem = new DeckCombatSystem(game.player, null);
+            }
+            else
+            {
+                Debug.Log("[CombatTestRunner] Using existing DeckCombatSystem");
+            }
+            
+            // Start combat
+            game.deckCombatSystem.StartCombat(monster);
+            
+            // Find or create UI - v94 fix
+            var canvas = GameObject.Find("Canvas");
+            if (canvas != null)
+            {
+                // Create separate GameObject for DeckCombatUI to avoid conflicts
+                var combatUIObj = GameObject.Find("CombatUIManager");
+                if (combatUIObj == null)
+                {
+                    combatUIObj = new GameObject("CombatUIManager");
+                    combatUIObj.transform.SetParent(canvas.transform, false);
+                    Debug.Log("[CombatTestRunner] Created CombatUIManager GameObject");
+                }
+                
+                var combatUI = combatUIObj.GetComponent<DeckCombatUI>();
+                if (combatUI == null)
+                {
+                    Debug.Log("[CombatTestRunner] Creating DeckCombatUI on CombatUIManager");
+                    combatUI = combatUIObj.AddComponent<DeckCombatUI>();
+                }
+                
+                Debug.Log("[CombatTestRunner] Initializing combat UI");
+                
+                // Initialize the combat UI with the combat system
+                combatUI.InitializeCombat(game.deckCombatSystem);
+            }
+        }
+        
+        // v93 - Removed duplicate UI creation
+        /*
+        void CreateBasicCombatUI(GameObject panel)
+        {
+            // Title
+            var titleObj = new GameObject("Title");
+            titleObj.transform.SetParent(panel.transform, false);
+            var titleText = titleObj.AddComponent<Text>();
+            titleText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            titleText.text = "전투 테스트 중";
+            titleText.fontSize = 24;
+            titleText.color = Color.white;
+            titleText.alignment = TextAnchor.MiddleCenter;
+            
+            var titleRect = titleObj.GetComponent<RectTransform>();
+            titleRect.anchorMin = new Vector2(0.3f, 0.8f);
+            titleRect.anchorMax = new Vector2(0.7f, 0.9f);
+            titleRect.offsetMin = Vector2.zero;
+            titleRect.offsetMax = Vector2.zero;
+            
+            // Player HP
+            CreateHPBar(panel, "PlayerHP", new Vector2(0.1f, 0.6f), new Vector2(0.4f, 0.65f), Color.green, "플레이어 HP");
+            
+            // Monster HP
+            CreateHPBar(panel, "MonsterHP", new Vector2(0.6f, 0.6f), new Vector2(0.9f, 0.65f), Color.red, "몬스터 HP");
+            
+            // Card area
+            var cardAreaObj = new GameObject("CardArea");
+            cardAreaObj.transform.SetParent(panel.transform, false);
+            var cardAreaImage = cardAreaObj.AddComponent<Image>();
+            cardAreaImage.color = new Color(0.2f, 0.2f, 0.3f, 0.5f);
+            
+            var cardAreaRect = cardAreaObj.GetComponent<RectTransform>();
+            cardAreaRect.anchorMin = new Vector2(0.1f, 0.1f);
+            cardAreaRect.anchorMax = new Vector2(0.9f, 0.4f);
+            cardAreaRect.offsetMin = Vector2.zero;
+            cardAreaRect.offsetMax = Vector2.zero;
+            
+            // Add sample cards
+            for (int i = 0; i < 5; i++)
+            {
+                CreateSampleCard(cardAreaObj, i);
+            }
+            
+            // Orange button (문제의 오렌지 버튼)
+            var orangeBtn = new GameObject("OrangeButton");
+            orangeBtn.transform.SetParent(panel.transform, false);
+            var btnImage = orangeBtn.AddComponent<Image>();
+            btnImage.color = new Color(1f, 0.5f, 0f, 1f);  // Orange color
+            
+            var btnRect = orangeBtn.GetComponent<RectTransform>();
+            btnRect.anchorMin = new Vector2(0.4f, 0.02f);
+            btnRect.anchorMax = new Vector2(0.6f, 0.08f);
+            btnRect.offsetMin = Vector2.zero;
+            btnRect.offsetMax = Vector2.zero;
+            
+            var btnComponent = orangeBtn.AddComponent<Button>();
+            
+            var btnTextObj = new GameObject("Text");
+            btnTextObj.transform.SetParent(orangeBtn.transform, false);
+            var btnText = btnTextObj.AddComponent<Text>();
+            btnText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            btnText.text = "턴 종료";
+            btnText.fontSize = 16;
+            btnText.color = Color.white;
+            btnText.alignment = TextAnchor.MiddleCenter;
+            
+            var btnTextRect = btnTextObj.GetComponent<RectTransform>();
+            btnTextRect.anchorMin = Vector2.zero;
+            btnTextRect.anchorMax = Vector2.one;
+            btnTextRect.offsetMin = Vector2.zero;
+            btnTextRect.offsetMax = Vector2.zero;
+            
+            btnComponent.onClick.AddListener(() => {
+                Debug.Log("[CombatTestRunner] Orange button clicked!");
+            });
+        }
+        
+        void CreateHPBar(GameObject parent, string name, Vector2 minAnchor, Vector2 maxAnchor, Color color, string label)
+        {
+            var hpObj = new GameObject(name);
+            hpObj.transform.SetParent(parent.transform, false);
+            
+            var hpRect = hpObj.GetComponent<RectTransform>();
+            hpRect.anchorMin = minAnchor;
+            hpRect.anchorMax = maxAnchor;
+            hpRect.offsetMin = Vector2.zero;
+            hpRect.offsetMax = Vector2.zero;
+            
+            // Background
+            var bgImage = hpObj.AddComponent<Image>();
+            bgImage.color = new Color(0.2f, 0.2f, 0.2f, 0.8f);
+            
+            // Fill
+            var fillObj = new GameObject("Fill");
+            fillObj.transform.SetParent(hpObj.transform, false);
+            var fillImage = fillObj.AddComponent<Image>();
+            fillImage.color = color;
+            
+            var fillRect = fillObj.GetComponent<RectTransform>();
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = new Vector2(0.7f, 1f);
+            fillRect.offsetMin = new Vector2(2, 2);
+            fillRect.offsetMax = new Vector2(-2, -2);
+            
+            // Label
+            var labelObj = new GameObject("Label");
+            labelObj.transform.SetParent(hpObj.transform, false);
+            var labelText = labelObj.AddComponent<Text>();
+            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            labelText.text = label;
+            labelText.fontSize = 12;
+            labelText.color = Color.white;
+            labelText.alignment = TextAnchor.MiddleCenter;
+            
+            var labelRect = labelObj.GetComponent<RectTransform>();
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = Vector2.zero;
+            labelRect.offsetMax = Vector2.zero;
+        }
+        
+        void CreateSampleCard(GameObject parent, int index)
+        {
+            var cardObj = new GameObject($"Card{index}");
+            cardObj.transform.SetParent(parent.transform, false);
+            
+            var cardImage = cardObj.AddComponent<Image>();
+            cardImage.color = new Color(0.3f, 0.3f, 0.4f, 1f);
+            
+            var cardRect = cardObj.GetComponent<RectTransform>();
+            float xPos = 0.1f + (index * 0.18f);
+            cardRect.anchorMin = new Vector2(xPos, 0.1f);
+            cardRect.anchorMax = new Vector2(xPos + 0.15f, 0.9f);
+            cardRect.offsetMin = Vector2.zero;
+            cardRect.offsetMax = Vector2.zero;
+            
+            // Card text
+            var textObj = new GameObject("Text");
+            textObj.transform.SetParent(cardObj.transform, false);
+            var text = textObj.AddComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.text = $"카드 {index + 1}\n공격: 5\n방어: 3";
+            text.fontSize = 11;
+            text.color = Color.white;
+            text.alignment = TextAnchor.MiddleCenter;
+            
+            var textRect = textObj.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(5, 5);
+            textRect.offsetMax = new Vector2(-5, -5);
+            
+            // Button
+            var btn = cardObj.AddComponent<Button>();
+            btn.onClick.AddListener(() => {
+                Debug.Log($"[CombatTestRunner] Card {index + 1} clicked!");
+            });
+        }
+        */
+    }
+}

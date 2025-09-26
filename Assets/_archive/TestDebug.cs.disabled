@@ -1,0 +1,62 @@
+// Version: v133
+using UnityEngine;
+
+namespace Sproject
+{
+    public class TestDebug : MonoBehaviour
+    {
+        void Start()
+        {
+            Debug.Log("[TestDebug] Start called!");
+        }
+        
+        void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.F3))
+            {
+                Debug.Log("[TestDebug] F3 pressed!");
+                TestCombat();
+            }
+        }
+        
+        void TestCombat()
+        {
+            Debug.Log("[TestDebug] TestCombat called");
+            
+            var game = Game.Instance;
+            if (game == null)
+            {
+                Debug.LogError("[TestDebug] Game.Instance is null!");
+                var gameRoot = GameObject.Find("GameRoot");
+                if (gameRoot != null)
+                {
+                    game = gameRoot.GetComponent<Game>();
+                    if (game == null)
+                    {
+                        Debug.LogError("[TestDebug] GameRoot has no Game component!");
+                    }
+                    else
+                    {
+                        Debug.Log("[TestDebug] Found Game component on GameRoot");
+                    }
+                }
+                else
+                {
+                    Debug.LogError("[TestDebug] GameRoot not found!");
+                }
+            }
+            else
+            {
+                Debug.Log("[TestDebug] Game.Instance exists, checking combat system...");
+                if (game.deckCombatSystem == null)
+                {
+                    Debug.LogError("[TestDebug] deckCombatSystem is null!");
+                }
+                else
+                {
+                    Debug.Log("[TestDebug] deckCombatSystem exists!");
+                }
+            }
+        }
+    }
+}

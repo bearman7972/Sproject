@@ -1,0 +1,147 @@
+// Version: v91 - Temporarily disabled for compilation
+using UnityEngine;
+
+namespace Sproject
+{
+    public class DirectCombatStarter : MonoBehaviour
+    {
+        void Start()
+        {
+            Debug.Log("[DirectCombat] Temporarily disabled");
+        }
+    }
+}
+/* Original code temporarily disabled
+// Version: v86 - Direct Combat Starter
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Sproject
+{
+    public class DirectCombatStarter : MonoBehaviour
+    {
+        void Start()
+        {
+            Debug.Log("[DirectCombat] Starting...");
+            CreateInstantBattleButton();
+        }
+        
+        void CreateInstantBattleButton()
+        {
+            var canvas = GameObject.Find("Canvas");
+            if (canvas == null)
+            {
+                Debug.LogError("[DirectCombat] Canvas not found!");
+                return;
+            }
+            
+            // Create button at center-top
+            var buttonObj = new GameObject("InstantBattleButton");
+            buttonObj.transform.SetParent(canvas.transform, false);
+            
+            var rect = buttonObj.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.9f);
+            rect.anchorMax = new Vector2(0.5f, 0.9f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(300, 80);
+            
+            var img = buttonObj.AddComponent<Image>();
+            img.color = new Color(1f, 0.5f, 0f); // Orange
+            
+            var btn = buttonObj.AddComponent<Button>();
+            
+            var textObj = new GameObject("Text");
+            textObj.transform.SetParent(buttonObj.transform, false);
+            var text = textObj.AddComponent<Text>();
+            text.text = "START BATTLE NOW";
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.fontSize = 24;
+            text.color = Color.white;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.fontStyle = FontStyle.Bold;
+            
+            var textRect = text.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.sizeDelta = Vector2.zero;
+            
+            btn.onClick.AddListener(() => StartBattleImmediately());
+            
+            Debug.Log("[DirectCombat] Button created!");
+        }
+        
+        void StartBattleImmediately()
+        {
+            Debug.Log("[DirectCombat] Starting battle immediately!");
+            
+            var game = FindFirstObjectByType<Game>();
+            if (game == null)
+            {
+                Debug.LogError("[DirectCombat] Game not found!");
+                return;
+            }
+            
+            // Initialize player if needed
+            if (game.CurrentPlayer == null || game.CurrentPlayer.HP <= 0)
+            {
+                // Just restore HP if player exists
+                if (game.player != null)
+                {
+                    game.player.HP = 20;
+                }
+                else
+                {
+                    Debug.LogError("[DirectCombat] Player is null!");
+                    return;
+                }
+            }
+            
+            // Create test monster
+            var monsterData = MonsterTemplates.GetMonster("orc_warrior");
+            var testMonster = new Monster(monsterData);
+            
+            Debug.Log($"[DirectCombat] Monster created: {testMonster.name} HP:{testMonster.hp}");
+            
+            // Initialize battle system
+            if (game.cardBattleSystem == null)
+            {
+                game.cardBattleSystem = new CardBattleSystem(game.CurrentPlayer, game.inventorySystem ?? new InventorySystem());
+                Debug.Log("[DirectCombat] CardBattleSystem created");
+            }
+            
+            // Start combat
+            game.cardBattleSystem.StartCombat(testMonster);
+            Debug.Log($"[DirectCombat] Combat started! Hand count: {game.cardBattleSystem.Hand.Count}");
+            
+            // Setup UI
+            var battleUI = FindFirstObjectByType<CardBattleUI>();
+            if (battleUI == null)
+            {
+                Debug.LogError("[DirectCombat] CardBattleUI not found! Creating...");
+                battleUI = game.gameObject.AddComponent<CardBattleUI>();
+            }
+            
+            if (battleUI != null)
+            {
+                battleUI.SetupBattle(game.cardBattleSystem);
+                battleUI.StartCombat(testMonster);
+                Debug.Log("[DirectCombat] UI setup complete!");
+            }
+            
+            // Log final state
+            Debug.Log($"[DirectCombat] Final check - IsInCombat: {game.cardBattleSystem.IsInCombat}, Hand: {game.cardBattleSystem.Hand.Count} cards");
+            
+            // Force UI update
+            if (battleUI != null)
+            {
+                var updateMethod = battleUI.GetType().GetMethod("UpdateUI", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (updateMethod != null)
+                {
+                    updateMethod.Invoke(battleUI, null);
+                    Debug.Log("[DirectCombat] Forced UI update!");
+                }
+            }
+        }
+    }
+}
+*/

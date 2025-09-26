@@ -1,0 +1,320 @@
+// Version: v93 - Content Creation Helper
+using UnityEngine;
+using UnityEditor;
+using Sproject.Data;
+
+namespace Sproject.Editor
+{
+    public class ContentCreationWindow : EditorWindow
+    {
+        private enum ContentType
+        {
+            Monster, Story, Item, Skill, Card, Ending
+        }
+        
+        private ContentType selectedType = ContentType.Monster;
+        private string assetName = "New";
+        
+        [MenuItem("Sproject/Content Creator")]
+        public static void ShowWindow()
+        {
+            GetWindow<ContentCreationWindow>("Content Creator");
+        }
+        
+        void OnGUI()
+        {
+            GUILayout.Label("Sproject Content Creator", EditorStyles.boldLabel);
+            EditorGUILayout.Space();
+            
+            selectedType = (ContentType)EditorGUILayout.EnumPopup("Content Type:", selectedType);
+            assetName = EditorGUILayout.TextField("Name:", assetName);
+            
+            EditorGUILayout.Space();
+            
+            if (GUILayout.Button("Create " + selectedType, GUILayout.Height(30)))
+            {
+                CreateAsset();
+            }
+            
+            EditorGUILayout.Space();
+            EditorGUILayout.HelpBox(GetHelpText(), MessageType.Info);
+            
+            EditorGUILayout.Space();
+            GUILayout.Label("Quick Templates", EditorStyles.boldLabel);
+            
+            // Quick template buttons
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("슬라임"))
+                CreateSlimeMonster();
+            if (GUILayout.Button("고블린"))
+                CreateGoblinMonster();
+            if (GUILayout.Button("오크"))
+                CreateOrcMonster();
+            EditorGUILayout.EndHorizontal();
+            
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("시작 스토리"))
+                CreateStartStory();
+            if (GUILayout.Button("전투 스토리"))
+                CreateCombatStory();
+            if (GUILayout.Button("상점 스토리"))
+                CreateMerchantStory();
+            EditorGUILayout.EndHorizontal();
+        }
+        
+        void CreateAsset()
+        {
+            string path = "Assets/Resources/Data/";
+            
+            switch (selectedType)
+            {
+                case ContentType.Monster:
+                    path += "Monsters/" + assetName + "Monster.asset";
+                    var monster = ScriptableObject.CreateInstance<MonsterData>();
+                    monster.monsterId = assetName.ToLower().Replace(" ", "_");
+                    monster.monsterName = assetName;
+                    AssetDatabase.CreateAsset(monster, path);
+                    break;
+                    
+                case ContentType.Story:
+                    path += "Stories/" + assetName + "Story.asset";
+                    var story = ScriptableObject.CreateInstance<StoryData>();
+                    story.storyId = assetName.ToLower().Replace(" ", "_");
+                    story.storyText = "새로운 스토리...";
+                    AssetDatabase.CreateAsset(story, path);
+                    break;
+                    
+                case ContentType.Item:
+                    path += "Items/" + assetName + "Item.asset";
+                    var item = ScriptableObject.CreateInstance<ItemData>();
+                    item.itemId = assetName.ToLower().Replace(" ", "_");
+                    item.itemName = assetName;
+                    AssetDatabase.CreateAsset(item, path);
+                    break;
+                    
+                case ContentType.Skill:
+                    path += "Skills/" + assetName + "Skill.asset";
+                    var skill = ScriptableObject.CreateInstance<SkillData>();
+                    skill.skillId = assetName.ToLower().Replace(" ", "_");
+                    skill.skillName = assetName;
+                    AssetDatabase.CreateAsset(skill, path);
+                    break;
+                    
+                case ContentType.Card:
+                    path += "Cards/" + assetName + "Card.asset";
+                    var card = ScriptableObject.CreateInstance<CardData>();
+                    card.cardId = assetName.ToLower().Replace(" ", "_");
+                    card.cardName = assetName;
+                    AssetDatabase.CreateAsset(card, path);
+                    break;
+                    
+                case ContentType.Ending:
+                    path += "Endings/" + assetName + "Ending.asset";
+                    var ending = ScriptableObject.CreateInstance<EndingData>();
+                    ending.endingId = assetName.ToLower().Replace(" ", "_");
+                    ending.endingTitle = assetName;
+                    AssetDatabase.CreateAsset(ending, path);
+                    break;
+            }
+            
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            
+            // Select the created asset
+            var createdAsset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
+            Selection.activeObject = createdAsset;
+            EditorGUIUtility.PingObject(createdAsset);
+            
+            Debug.Log($"Created {selectedType}: {assetName} at {path}");
+        }
+        
+        void CreateSlimeMonster()
+        {
+            var path = "Assets/Resources/Data/Monsters/Slime.asset";
+            var monster = ScriptableObject.CreateInstance<MonsterData>();
+            monster.monsterId = "slime_01";
+            monster.monsterName = "슬라임";
+            monster.description = "끈적끈적한 젤리 같은 몬스터";
+            monster.hp = 20;
+            monster.attack = 3;
+            monster.defense = 1;
+            monster.cp = 3;
+            monster.expReward = 20;
+            monster.goldReward = 10;
+            monster.talkRequireDIV = 2;
+            monster.aiType = MonsterAIType.Defensive;
+            
+            AssetDatabase.CreateAsset(monster, path);
+            AssetDatabase.SaveAssets();
+            Selection.activeObject = monster;
+            Debug.Log("Created Slime monster template");
+        }
+        
+        void CreateGoblinMonster()
+        {
+            var path = "Assets/Resources/Data/Monsters/Goblin.asset";
+            var monster = ScriptableObject.CreateInstance<MonsterData>();
+            monster.monsterId = "goblin_01";
+            monster.monsterName = "고블린";
+            monster.description = "작고 교활한 녹색 피부의 몬스터";
+            monster.hp = 30;
+            monster.attack = 5;
+            monster.defense = 2;
+            monster.cp = 10;
+            monster.expReward = 50;
+            monster.goldReward = 30;
+            monster.talkRequireDIV = 5;
+            monster.aiType = MonsterAIType.Balanced;
+            
+            AssetDatabase.CreateAsset(monster, path);
+            AssetDatabase.SaveAssets();
+            Selection.activeObject = monster;
+            Debug.Log("Created Goblin monster template");
+        }
+        
+        void CreateOrcMonster()
+        {
+            var path = "Assets/Resources/Data/Monsters/Orc.asset";
+            var monster = ScriptableObject.CreateInstance<MonsterData>();
+            monster.monsterId = "orc_01";
+            monster.monsterName = "오크";
+            monster.description = "강력한 근육질의 전사 몬스터";
+            monster.hp = 50;
+            monster.attack = 10;
+            monster.defense = 5;
+            monster.cp = 30;
+            monster.expReward = 150;
+            monster.goldReward = 100;
+            monster.talkRequireDIV = 10;
+            monster.aiType = MonsterAIType.Aggressive;
+            
+            AssetDatabase.CreateAsset(monster, path);
+            AssetDatabase.SaveAssets();
+            Selection.activeObject = monster;
+            Debug.Log("Created Orc monster template");
+        }
+        
+        void CreateStartStory()
+        {
+            var path = "Assets/Resources/Data/Stories/StartStory.asset";
+            var story = ScriptableObject.CreateInstance<StoryData>();
+            story.storyId = "start_01";
+            story.storyType = StoryType.Short;
+            story.storyText = "당신은 모험을 시작합니다. 앞에는 울창한 숲이 펼쳐져 있고, 뒤에는 평화로운 마을이 있습니다.";
+            story.minProgress = 0;
+            story.maxProgress = 10;
+            story.weight = 100;
+            
+            // Add choices
+            var choice1 = new ChoiceData();
+            choice1.choiceText = "숲으로 들어간다";
+            choice1.type = ChoiceType.Continue;
+            choice1.iconEmoji = "🌲";
+            story.choices.Add(choice1);
+            
+            var choice2 = new ChoiceData();
+            choice2.choiceText = "마을로 돌아간다";
+            choice2.type = ChoiceType.Continue;
+            choice2.iconEmoji = "🏘️";
+            story.choices.Add(choice2);
+            
+            AssetDatabase.CreateAsset(story, path);
+            AssetDatabase.SaveAssets();
+            Selection.activeObject = story;
+            Debug.Log("Created Start story template");
+        }
+        
+        void CreateCombatStory()
+        {
+            var path = "Assets/Resources/Data/Stories/CombatStory.asset";
+            var story = ScriptableObject.CreateInstance<StoryData>();
+            story.storyId = "combat_01";
+            story.storyType = StoryType.Short;
+            story.storyText = "갑자기 몬스터가 나타났다! 위협적으로 으르렁대며 당신을 노려보고 있다.";
+            story.minProgress = 10;
+            story.maxProgress = 140;
+            story.weight = 80;
+            story.triggersCombat = true;
+            
+            // Add choices
+            var choice1 = new ChoiceData();
+            choice1.choiceText = "싸운다!";
+            choice1.type = ChoiceType.Combat;
+            choice1.iconEmoji = "⚔️";
+            story.choices.Add(choice1);
+            
+            var choice2 = new ChoiceData();
+            choice2.choiceText = "도망친다";
+            choice2.type = ChoiceType.StatCheck;
+            choice2.statKey = "DEX";
+            choice2.baseSuccessRate = 50;
+            choice2.iconEmoji = "🏃";
+            story.choices.Add(choice2);
+            
+            var choice3 = new ChoiceData();
+            choice3.choiceText = "대화를 시도한다";
+            choice3.type = ChoiceType.StatCheck;
+            choice3.statKey = "DIV";
+            choice3.baseSuccessRate = 30;
+            choice3.iconEmoji = "💬";
+            story.choices.Add(choice3);
+            
+            AssetDatabase.CreateAsset(story, path);
+            AssetDatabase.SaveAssets();
+            Selection.activeObject = story;
+            Debug.Log("Created Combat story template");
+        }
+        
+        void CreateMerchantStory()
+        {
+            var path = "Assets/Resources/Data/Stories/MerchantStory.asset";
+            var story = ScriptableObject.CreateInstance<StoryData>();
+            story.storyId = "merchant_01";
+            story.storyType = StoryType.Short;
+            story.storyText = "여행 상인을 만났다. 그는 다양한 물건들을 팔고 있는 것 같다.";
+            story.minProgress = 5;
+            story.maxProgress = 145;
+            story.weight = 50;
+            story.triggersMerchant = true;
+            
+            // Add choices
+            var choice1 = new ChoiceData();
+            choice1.choiceText = "상점을 둘러본다";
+            choice1.type = ChoiceType.Merchant;
+            choice1.iconEmoji = "🏪";
+            story.choices.Add(choice1);
+            
+            var choice2 = new ChoiceData();
+            choice2.choiceText = "그냥 지나간다";
+            choice2.type = ChoiceType.Continue;
+            choice2.iconEmoji = "👋";
+            story.choices.Add(choice2);
+            
+            AssetDatabase.CreateAsset(story, path);
+            AssetDatabase.SaveAssets();
+            Selection.activeObject = story;
+            Debug.Log("Created Merchant story template");
+        }
+        
+        string GetHelpText()
+        {
+            switch (selectedType)
+            {
+                case ContentType.Monster:
+                    return "몬스터를 생성합니다. HP, 공격력, 방어력 등을 설정할 수 있습니다.";
+                case ContentType.Story:
+                    return "스토리 이벤트를 생성합니다. 텍스트, 선택지, 조건을 설정할 수 있습니다.";
+                case ContentType.Item:
+                    return "아이템을 생성합니다. 장비, 소모품, 재료 등을 만들 수 있습니다.";
+                case ContentType.Skill:
+                    return "스킬을 생성합니다. 패시브, 액티브, 전투 스킬을 만들 수 있습니다.";
+                case ContentType.Card:
+                    return "전투 카드를 생성합니다. 공격, 방어, 스킬 카드를 만들 수 있습니다.";
+                case ContentType.Ending:
+                    return "엔딩을 생성합니다. 조건과 보상을 설정할 수 있습니다.";
+                default:
+                    return "";
+            }
+        }
+    }
+}

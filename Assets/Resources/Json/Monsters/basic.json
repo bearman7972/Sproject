@@ -1,0 +1,18 @@
+{
+  "monsters": [
+    {
+      "id": "slime_green",
+      "name": "Green Slime",
+      "cp": 10,
+      "talkReqDiv": 5,
+      "skills": ["basic_attack"],
+      "aiProfile": "aggressive",
+      "drops": [
+        {
+          "itemId": "slime_gel",
+          "chance": 0.3
+        }
+      ]
+    }
+  ]
+}

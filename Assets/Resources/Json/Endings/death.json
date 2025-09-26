@@ -1,0 +1,23 @@
+{
+  "endings": [
+    {
+      "id": "ending_death_hp",
+      "type": "death",
+      "conditions": [
+        {
+          "mode": "AND",
+          "entries": [
+            {
+              "kind": "stat",
+              "key": "HP",
+              "op": "<=",
+              "value": 0
+            }
+          ]
+        }
+      ],
+      "scoreWeights": {},
+      "epilogueKey": "You have fallen in battle..."
+    }
+  ]
+}

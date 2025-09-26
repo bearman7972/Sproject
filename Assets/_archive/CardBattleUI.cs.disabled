@@ -1,0 +1,1660 @@
+// Version: v28-enhanced-battle-ui
+using UnityEngine;
+using UnityEngine.UI;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Sproject
+{
+    public class CardBattleUI : MonoBehaviour
+    {
+        private CardBattleSystem battleSystem;
+        private PlayerState player;
+        private GameObject battlePanel;
+        private GameObject cardRewardPanel;
+        
+        // Main Layout Areas
+        private GameObject playerArea;
+        private GameObject monsterArea;
+        private GameObject cardHandArea;
+        private GameObject energyDisplay;
+        
+        // Player UI
+        private Text playerHPText;
+        private Image playerHPBar;
+        private Text playerBlockText;
+        private GameObject playerBuffsContainer;
+        
+        // Monster UI
+        private Text monsterNameText;
+        private Text monsterHPText;
+        private Image monsterHPBar;
+        private Text monsterBlockText;
+        private GameObject monsterBuffsContainer;
+        private GameObject monsterIntentDisplay;
+        
+        // Energy & Turn
+        private Text energyText;
+        private GameObject energyOrb;
+        private Button endTurnButton;
+        private Text turnCountText;
+        
+        // Cards
+        private List<GameObject> handCards = new List<GameObject>();
+        private GameObject hoveredCard = null;
+        private bool isDragging = false;
+        private bool isProcessingCard = false;
+        private bool autoEndTurnStarted = false;
+        
+        // Deck Info
+        private Text drawPileText;
+        private Text discardPileText;
+        private Text exhaustPileText;
+        
+        // Combat Log
+        private ScrollRect combatLogScroll;
+        private Text combatLogText;
+        
+        // Debug Info Panel
+        private GameObject debugPanel;
+        private Text debugText;
+        
+        // Combo Display
+        private GameObject comboDisplay;
+        private Text comboText;
+        private Text comboMultiplierText;
+        
+        // CP Display
+        private Text playerCPText;
+        
+        public void Initialize(CardBattleSystem system, PlayerState playerState)
+        {
+            // Prevent duplicate initialization
+            if (battleSystem != null)
+            {
+                battleSystem.OnLogUpdate -= AddToLog;
+                battleSystem.OnUIUpdate -= UpdateUI;
+                battleSystem.OnCombatEnd -= OnCombatEnd;
+            }
+            
+            battleSystem = system;
+            player = playerState;
+            
+            // Only create UI if not already created
+            if (battlePanel == null)
+            {
+                CreateBattleUI();
+            }
+            
+            if (battleSystem != null)
+            {
+                battleSystem.OnLogUpdate += AddToLog;
+                battleSystem.OnUIUpdate += UpdateUI;
+                battleSystem.OnCombatEnd += OnCombatEnd;
+            }
+        }
+        
+        // v86 - Compatibility method
+        public void SetupBattle(CardBattleSystem system)
+        {
+            if (player == null)
+            {
+                player = Game.Instance?.player;
+            }
+            Initialize(system, player);
+            
+            if (battlePanel != null)
+            {
+                battlePanel.SetActive(true);
+            }
+        }
+        
+        void CreateBattleUI()
+        {
+            var canvas = UIHelper.GetCanvas();
+            
+            // Main Battle Panel - Full Screen Dark Background
+            battlePanel = new GameObject("BattlePanel", typeof(RectTransform));
+            battlePanel.transform.SetParent(canvas.transform, false);
+            var panelRect = battlePanel.GetComponent<RectTransform>();
+            panelRect.anchorMin = Vector2.zero;
+            panelRect.anchorMax = Vector2.one;
+            
+            var bg = battlePanel.AddComponent<Image>();
+            bg.color = new Color(0.05f, 0.05f, 0.08f, 1f);
+            
+            // Create main areas
+            CreatePlayerArea();
+            CreateMonsterArea();
+            CreateEnergyDisplay();
+            CreateCardHandArea();
+            CreateEndTurnButton();
+            CreateDeckInfo();
+            CreateCombatLog();
+            CreateDebugPanel(); // 디버그 패널 추가
+            CreateComboDisplay();
+            CreateCPDisplay();
+            
+            battlePanel.SetActive(false);
+        }
+        
+        IEnumerator AutoEndTurn()
+        {
+            // Give player more time to think
+            yield return new WaitForSeconds(5f);
+            
+            if (autoEndTurnStarted && battleSystem != null && battleSystem.IsInCombat && !isProcessingCard)
+            {
+                AddToLog("시간 초과 - 자동 턴 종료", Color.gray);
+                autoEndTurnStarted = false;
+                battleSystem.EndTurn();
+            }
+        }
+        
+        void CreatePlayerArea()
+        {
+            // Player Area - Bottom Left
+            playerArea = new GameObject("PlayerArea", typeof(RectTransform));
+            playerArea.transform.SetParent(battlePanel.transform, false);
+            var rect = playerArea.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.02f, 0.35f);
+            rect.anchorMax = new Vector2(0.25f, 0.65f);
+            
+            // Area Label
+            var areaLabel = UIHelper.CreateText(playerArea.transform, "AreaLabel", "플레이어", 12,
+                                              new Vector2(0.5f, 1.05f), new Color(0.7f, 0.7f, 0.7f));
+            areaLabel.alignment = TextAnchor.MiddleCenter;
+            
+            // Player Portrait Background
+            var portraitBg = new GameObject("PortraitBg", typeof(RectTransform));
+            portraitBg.transform.SetParent(playerArea.transform, false);
+            var bgImg = portraitBg.AddComponent<Image>();
+            bgImg.color = new Color(0.1f, 0.15f, 0.1f, 0.8f);
+            var bgRect = portraitBg.GetComponent<RectTransform>();
+            bgRect.anchorMin = new Vector2(0.1f, 0.3f);
+            bgRect.anchorMax = new Vector2(0.9f, 0.9f);
+            
+            // Player Image/Icon
+            var playerIcon = UIHelper.CreateText(portraitBg.transform, "PlayerIcon", "⚔️", 80,
+                                               new Vector2(0.5f, 0.5f), Color.white);
+            playerIcon.alignment = TextAnchor.MiddleCenter;
+            
+            // HP Bar Container
+            var hpContainer = new GameObject("HPContainer", typeof(RectTransform));
+            hpContainer.transform.SetParent(playerArea.transform, false);
+            var hpRect = hpContainer.GetComponent<RectTransform>();
+            hpRect.anchorMin = new Vector2(0.05f, 0.15f);
+            hpRect.anchorMax = new Vector2(0.95f, 0.25f);
+            
+            // HP Bar Background
+            var hpBg = hpContainer.AddComponent<Image>();
+            hpBg.color = new Color(0.2f, 0.05f, 0.05f, 1f);
+            
+            // HP Bar Fill - Make it more visible
+            var hpFill = new GameObject("HPFill", typeof(RectTransform));
+            hpFill.transform.SetParent(hpContainer.transform, false);
+            playerHPBar = hpFill.AddComponent<Image>();
+            playerHPBar.color = new Color(0.2f, 0.8f, 0.2f, 1f); // Start green
+            playerHPBar.type = Image.Type.Filled;
+            playerHPBar.fillMethod = Image.FillMethod.Horizontal;
+            playerHPBar.fillOrigin = 0;
+            var fillRect = hpFill.GetComponent<RectTransform>();
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = Vector2.one;
+            fillRect.offsetMin = new Vector2(1, 1);
+            fillRect.offsetMax = new Vector2(-1, -1);
+            
+            // HP Text
+            playerHPText = UIHelper.CreateText(hpContainer.transform, "HPText", "100/100", 14,
+                                             new Vector2(0.5f, 0.5f), Color.white);
+            playerHPText.alignment = TextAnchor.MiddleCenter;
+            playerHPText.fontStyle = FontStyle.Bold;
+            
+            // Block Display
+            var blockDisplay = new GameObject("BlockDisplay", typeof(RectTransform));
+            blockDisplay.transform.SetParent(playerArea.transform, false);
+            var blockRect = blockDisplay.GetComponent<RectTransform>();
+            blockRect.anchorMin = new Vector2(0.3f, 0f);
+            blockRect.anchorMax = new Vector2(0.7f, 0.12f);
+            
+            var blockBg = blockDisplay.AddComponent<Image>();
+            blockBg.color = new Color(0.3f, 0.3f, 0.5f, 0.8f);
+            
+            playerBlockText = UIHelper.CreateText(blockDisplay.transform, "BlockText", "🛡️ 0", 16,
+                                                new Vector2(0.5f, 0.5f), Color.cyan);
+            playerBlockText.alignment = TextAnchor.MiddleCenter;
+            
+            // Buffs Container
+            playerBuffsContainer = new GameObject("PlayerBuffs", typeof(RectTransform));
+            playerBuffsContainer.transform.SetParent(playerArea.transform, false);
+            var buffsRect = playerBuffsContainer.GetComponent<RectTransform>();
+            buffsRect.anchorMin = new Vector2(0, 0.92f);
+            buffsRect.anchorMax = new Vector2(1, 1);
+            
+            var hlg = playerBuffsContainer.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 2;
+            hlg.childControlHeight = true;
+            hlg.childControlWidth = false;
+            hlg.childForceExpandHeight = true;
+            hlg.childForceExpandWidth = false;
+        }
+        
+        void CreateMonsterArea()
+        {
+            // Monster Area - Top Center
+            monsterArea = new GameObject("MonsterArea", typeof(RectTransform));
+            monsterArea.transform.SetParent(battlePanel.transform, false);
+            var rect = monsterArea.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.35f, 0.45f);
+            rect.anchorMax = new Vector2(0.65f, 0.9f);
+            
+            // Monster Name
+            monsterNameText = UIHelper.CreateText(monsterArea.transform, "MonsterName", "고블린", 24,
+                                                new Vector2(0.5f, 0.95f), Color.white);
+            monsterNameText.alignment = TextAnchor.MiddleCenter;
+            monsterNameText.fontStyle = FontStyle.Bold;
+            
+            // Monster Portrait
+            var portraitBg = new GameObject("MonsterPortrait", typeof(RectTransform));
+            portraitBg.transform.SetParent(monsterArea.transform, false);
+            var bgImg = portraitBg.AddComponent<Image>();
+            bgImg.color = new Color(0.15f, 0.1f, 0.1f, 0.8f);
+            var bgRect = portraitBg.GetComponent<RectTransform>();
+            bgRect.anchorMin = new Vector2(0.15f, 0.25f);
+            bgRect.anchorMax = new Vector2(0.85f, 0.85f);
+            
+            // Monster Image
+            var monsterIcon = UIHelper.CreateText(portraitBg.transform, "MonsterIcon", "👹", 120,
+                                                new Vector2(0.5f, 0.5f), Color.white);
+            monsterIcon.alignment = TextAnchor.MiddleCenter;
+            
+            // Intent Display
+            monsterIntentDisplay = new GameObject("IntentDisplay", typeof(RectTransform));
+            monsterIntentDisplay.transform.SetParent(monsterArea.transform, false);
+            var intentRect = monsterIntentDisplay.GetComponent<RectTransform>();
+            intentRect.anchorMin = new Vector2(0.85f, 0.5f);
+            intentRect.anchorMax = new Vector2(1f, 0.7f);
+            
+            var intentBg = monsterIntentDisplay.AddComponent<Image>();
+            intentBg.color = new Color(0.2f, 0.2f, 0.2f, 0.8f);
+            
+            // Intent Label
+            var intentLabel = UIHelper.CreateText(monsterIntentDisplay.transform, "IntentLabel", "의도", 10,
+                                                new Vector2(0.5f, 0.9f), new Color(0.7f, 0.7f, 0.7f));
+            intentLabel.alignment = TextAnchor.MiddleCenter;
+            
+            var intentText = UIHelper.CreateText(monsterIntentDisplay.transform, "IntentText", "⚔️\n10", 18,
+                                               new Vector2(0.5f, 0.45f), Color.yellow);
+            intentText.alignment = TextAnchor.MiddleCenter;
+            
+            // HP Bar
+            var hpContainer = new GameObject("MonsterHP", typeof(RectTransform));
+            hpContainer.transform.SetParent(monsterArea.transform, false);
+            var hpRect = hpContainer.GetComponent<RectTransform>();
+            hpRect.anchorMin = new Vector2(0.1f, 0.15f);
+            hpRect.anchorMax = new Vector2(0.9f, 0.22f);
+            
+            var hpBg = hpContainer.AddComponent<Image>();
+            hpBg.color = new Color(0.3f, 0.05f, 0.05f, 1f);
+            
+            var hpFill = new GameObject("HPFill", typeof(RectTransform));
+            hpFill.transform.SetParent(hpContainer.transform, false);
+            monsterHPBar = hpFill.AddComponent<Image>();
+            monsterHPBar.color = new Color(0.9f, 0.3f, 0.3f, 1f); // Bright red
+            monsterHPBar.type = Image.Type.Filled;
+            monsterHPBar.fillMethod = Image.FillMethod.Horizontal;
+            monsterHPBar.fillOrigin = 0;
+            var fillRect = hpFill.GetComponent<RectTransform>();
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = Vector2.one;
+            fillRect.offsetMin = new Vector2(1, 1);
+            fillRect.offsetMax = new Vector2(-1, -1);
+            
+            monsterHPText = UIHelper.CreateText(hpContainer.transform, "HPText", "30/30", 14,
+                                              new Vector2(0.5f, 0.5f), Color.white);
+            monsterHPText.alignment = TextAnchor.MiddleCenter;
+            monsterHPText.fontStyle = FontStyle.Bold;
+            
+            // Block
+            var blockDisplay = new GameObject("MonsterBlock", typeof(RectTransform));
+            blockDisplay.transform.SetParent(monsterArea.transform, false);
+            var blockRect = blockDisplay.GetComponent<RectTransform>();
+            blockRect.anchorMin = new Vector2(0.35f, 0.05f);
+            blockRect.anchorMax = new Vector2(0.65f, 0.13f);
+            
+            var blockBg = blockDisplay.AddComponent<Image>();
+            blockBg.color = new Color(0.3f, 0.3f, 0.5f, 0.8f);
+            
+            monsterBlockText = UIHelper.CreateText(blockDisplay.transform, "BlockText", "🛡️ 0", 16,
+                                                 new Vector2(0.5f, 0.5f), Color.cyan);
+            monsterBlockText.alignment = TextAnchor.MiddleCenter;
+            
+            // Monster Buffs
+            monsterBuffsContainer = new GameObject("MonsterBuffs", typeof(RectTransform));
+            monsterBuffsContainer.transform.SetParent(monsterArea.transform, false);
+            var buffsRect = monsterBuffsContainer.GetComponent<RectTransform>();
+            buffsRect.anchorMin = new Vector2(0.1f, 0);
+            buffsRect.anchorMax = new Vector2(0.9f, 0.05f);
+            
+            var hlg = monsterBuffsContainer.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 2;
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+        }
+        
+        void CreateEnergyDisplay()
+        {
+            // Energy Orb - Left Side
+            energyDisplay = new GameObject("EnergyDisplay", typeof(RectTransform));
+            energyDisplay.transform.SetParent(battlePanel.transform, false);
+            var rect = energyDisplay.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.02f, 0.2f);
+            rect.anchorMax = new Vector2(0.12f, 0.32f);
+            
+            // Energy Orb Background
+            energyOrb = new GameObject("EnergyOrb", typeof(RectTransform));
+            energyOrb.transform.SetParent(energyDisplay.transform, false);
+            var orbRect = energyOrb.GetComponent<RectTransform>();
+            orbRect.anchorMin = new Vector2(0.2f, 0.2f);
+            orbRect.anchorMax = new Vector2(0.8f, 0.8f);
+            
+            var orbImg = energyOrb.AddComponent<Image>();
+            orbImg.color = new Color(0.2f, 0.5f, 0.8f, 0.9f);
+            
+            // Energy Text
+            energyText = UIHelper.CreateText(energyOrb.transform, "EnergyText", "3/3", 24,
+                                           new Vector2(0.5f, 0.5f), Color.white);
+            energyText.alignment = TextAnchor.MiddleCenter;
+            energyText.fontStyle = FontStyle.Bold;
+            
+            // Energy Label
+            var energyLabel = UIHelper.CreateText(energyDisplay.transform, "EnergyLabel", "에너지", 10,
+                                                new Vector2(0.5f, 0.95f), new Color(0.7f, 0.7f, 0.7f));
+            energyLabel.alignment = TextAnchor.MiddleCenter;
+            
+            // Turn Counter
+            turnCountText = UIHelper.CreateText(energyDisplay.transform, "TurnCount", "턴 1", 14,
+                                              new Vector2(0.5f, 0), Color.white);
+            turnCountText.alignment = TextAnchor.MiddleCenter;
+        }
+        
+        void CreateCardHandArea()
+        {
+            // Card Hand Area - Bottom Center
+            cardHandArea = new GameObject("CardHandArea", typeof(RectTransform));
+            cardHandArea.transform.SetParent(battlePanel.transform, false);
+            var rect = cardHandArea.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.15f, 0);
+            rect.anchorMax = new Vector2(0.85f, 0.25f);
+            
+            // Semi-transparent background for card area
+            var bg = cardHandArea.AddComponent<Image>();
+            bg.color = new Color(0, 0, 0, 0.3f);
+            
+            // Hand Label
+            var handLabel = UIHelper.CreateText(cardHandArea.transform, "HandLabel", "손패 (클릭으로 사용)", 11,
+                                              new Vector2(0.5f, 0.95f), new Color(0.6f, 0.6f, 0.6f));
+            handLabel.alignment = TextAnchor.MiddleCenter;
+        }
+        
+        void CreateEndTurnButton()
+        {
+            // End Turn Button - Right Side
+            var btnContainer = new GameObject("EndTurnButton", typeof(RectTransform));
+            btnContainer.transform.SetParent(battlePanel.transform, false);
+            var rect = btnContainer.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.8f, 0.15f);
+            rect.anchorMax = new Vector2(0.95f, 0.25f);
+            
+            endTurnButton = btnContainer.AddComponent<Button>();
+            var btnImg = btnContainer.AddComponent<Image>();
+            btnImg.color = new Color(0.6f, 0.3f, 0.2f, 0.9f);
+            
+            var btnText = UIHelper.CreateText(btnContainer.transform, "Text", "턴 종료", 20,
+                                            new Vector2(0.5f, 0.5f), Color.white);
+            btnText.alignment = TextAnchor.MiddleCenter;
+            btnText.fontStyle = FontStyle.Bold;
+            
+            // Add hint text
+            var hintText = UIHelper.CreateText(btnContainer.transform, "HintText", "카드가 없거나\n에너지가 부족하면\n클릭하세요", 10,
+                                            new Vector2(0.5f, -0.2f), new Color(0.8f, 0.8f, 0.8f, 0.7f));
+            hintText.alignment = TextAnchor.MiddleCenter;
+            
+            endTurnButton.onClick.AddListener(() => 
+            {
+                if (battleSystem != null && battleSystem.IsInCombat && !isProcessingCard)
+                {
+                    autoEndTurnStarted = false;
+                    StartCoroutine(ProcessEndTurn());
+                }
+            });
+        }
+        
+        void CreateDeckInfo()
+        {
+            // Deck Info - Right Top
+            var deckInfo = new GameObject("DeckInfo", typeof(RectTransform));
+            deckInfo.transform.SetParent(battlePanel.transform, false);
+            var rect = deckInfo.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.85f, 0.75f);
+            rect.anchorMax = new Vector2(0.98f, 0.95f);
+            
+            var bg = deckInfo.AddComponent<Image>();
+            bg.color = new Color(0.1f, 0.1f, 0.1f, 0.7f);
+            
+            // Deck Info Label
+            var deckLabel = UIHelper.CreateText(deckInfo.transform, "DeckLabel", "덱 정보", 12,
+                                              new Vector2(0.5f, 0.9f), Color.white);
+            deckLabel.alignment = TextAnchor.MiddleCenter;
+            deckLabel.fontStyle = FontStyle.Bold;
+            
+            drawPileText = UIHelper.CreateText(deckInfo.transform, "DrawPile", "📚 덱: 10", 14,
+                                             new Vector2(0.5f, 0.7f), Color.white);
+            drawPileText.alignment = TextAnchor.MiddleCenter;
+            
+            discardPileText = UIHelper.CreateText(deckInfo.transform, "DiscardPile", "🗑️ 버림: 0", 14,
+                                                new Vector2(0.5f, 0.5f), Color.gray);
+            discardPileText.alignment = TextAnchor.MiddleCenter;
+            
+            exhaustPileText = UIHelper.CreateText(deckInfo.transform, "ExhaustPile", "💨 소멸: 0", 14,
+                                                new Vector2(0.5f, 0.3f), new Color(0.5f, 0.5f, 0.5f));
+            exhaustPileText.alignment = TextAnchor.MiddleCenter;
+        }
+        
+        void CreateCombatLog()
+        {
+            // Combat Log - Right Bottom
+            var logContainer = new GameObject("CombatLog", typeof(RectTransform));
+            logContainer.transform.SetParent(battlePanel.transform, false);
+            var rect = logContainer.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.7f, 0.3f);
+            rect.anchorMax = new Vector2(0.98f, 0.7f);
+            
+            var bg = logContainer.AddComponent<Image>();
+            bg.color = new Color(0, 0, 0, 0.6f);
+            
+            // Log Label
+            var logLabel = UIHelper.CreateText(logContainer.transform, "LogLabel", "전투 로그", 12,
+                                             new Vector2(0.5f, 0.95f), Color.white);
+            logLabel.alignment = TextAnchor.MiddleCenter;
+            logLabel.fontStyle = FontStyle.Bold;
+            
+            // ScrollView
+            var scrollView = new GameObject("ScrollView", typeof(RectTransform));
+            scrollView.transform.SetParent(logContainer.transform, false);
+            combatLogScroll = scrollView.AddComponent<ScrollRect>();
+            
+            var scrollRect = scrollView.GetComponent<RectTransform>();
+            scrollRect.anchorMin = new Vector2(0.05f, 0.05f);
+            scrollRect.anchorMax = new Vector2(0.95f, 0.95f);
+            
+            // Viewport
+            var viewport = new GameObject("Viewport", typeof(RectTransform));
+            viewport.transform.SetParent(scrollView.transform, false);
+            viewport.AddComponent<RectMask2D>();
+            viewport.AddComponent<Image>().color = Color.clear;
+            
+            var viewportRect = viewport.GetComponent<RectTransform>();
+            viewportRect.anchorMin = Vector2.zero;
+            viewportRect.anchorMax = Vector2.one;
+            
+            // Content
+            var content = new GameObject("Content", typeof(RectTransform));
+            content.transform.SetParent(viewport.transform, false);
+            
+            combatLogText = content.AddComponent<Text>();
+            combatLogText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            combatLogText.fontSize = 12;
+            combatLogText.color = Color.white;
+            combatLogText.supportRichText = true;
+            combatLogText.alignment = TextAnchor.UpperLeft;
+            
+            var contentRect = content.GetComponent<RectTransform>();
+            contentRect.anchorMin = new Vector2(0, 1);
+            contentRect.anchorMax = new Vector2(1, 1);
+            contentRect.pivot = new Vector2(0.5f, 1);
+            contentRect.sizeDelta = new Vector2(0, 100);
+            
+            var fitter = content.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            
+            combatLogScroll.viewport = viewportRect;
+            combatLogScroll.content = contentRect;
+            combatLogScroll.vertical = true;
+            combatLogScroll.horizontal = false;
+        }
+        
+        void CreateDebugPanel()
+        {
+            // Debug Panel - Top Left
+            debugPanel = new GameObject("DebugPanel", typeof(RectTransform));
+            debugPanel.transform.SetParent(battlePanel.transform, false);
+            var rect = debugPanel.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.02f, 0.7f);
+            rect.anchorMax = new Vector2(0.3f, 0.98f);
+            
+            var bg = debugPanel.AddComponent<Image>();
+            bg.color = new Color(0, 0, 0, 0.8f);
+            
+            // Debug Title
+            var title = UIHelper.CreateText(debugPanel.transform, "Title", "[디버그 정보]", 14,
+                                          new Vector2(0.5f, 0.9f), Color.yellow);
+            title.alignment = TextAnchor.MiddleCenter;
+            title.fontStyle = FontStyle.Bold;
+            
+            // Debug Text
+            debugText = UIHelper.CreateText(debugPanel.transform, "DebugText", "", 11,
+                                          new Vector2(0.5f, 0.4f), Color.white);
+            debugText.alignment = TextAnchor.UpperLeft;
+            var textRect = debugText.GetComponent<RectTransform>();
+            textRect.anchorMin = new Vector2(0.05f, 0.05f);
+            textRect.anchorMax = new Vector2(0.95f, 0.85f);
+        }
+        
+        public void StartCombat(Monster monster)
+        {
+            if (monster == null || battleSystem == null) return;
+            
+            battlePanel.SetActive(true);
+            
+            // Clear previous combat state
+            if (combatLogText != null)
+                combatLogText.text = "";
+            
+            // Clear old cards
+            foreach (var card in handCards)
+            {
+                if (card != null) Destroy(card);
+            }
+            handCards.Clear();
+            
+            battleSystem.StartCombat(monster);
+            
+            // Set monster name and HP
+            if (monsterNameText != null)
+                monsterNameText.text = monster.name;
+            
+            // Force immediate UI update
+            StartCoroutine(DelayedUIUpdate());
+        }
+        
+        IEnumerator DelayedUIUpdate()
+        {
+            yield return null;
+            UpdateUI();
+        }
+        
+        void UpdateUI()
+        {
+            if (battleSystem == null || !battleSystem.IsInCombat) return;
+            
+            var monster = battleSystem.CurrentMonster;
+            if (monster == null) return;
+            
+            // 디버그 정보 업데이트
+            UpdateDebugInfo();
+            
+            // 콤보 표시 업데이트
+            UpdateComboDisplay();
+            
+            // CP 표시 업데이트
+            UpdateCPDisplay();
+            
+            // Update HP with better visibility
+            int maxHP = 20 + (player.CON / 3);
+            playerHPText.text = $"{player.HP}/{maxHP}";
+            float hpPercent = (float)player.HP / maxHP;
+            playerHPBar.fillAmount = hpPercent;
+            
+            // Change HP bar color based on health
+            if (hpPercent > 0.6f)
+                playerHPBar.color = new Color(0.2f, 0.8f, 0.2f, 1f); // Green
+            else if (hpPercent > 0.3f)
+                playerHPBar.color = new Color(0.8f, 0.8f, 0.2f, 1f); // Yellow
+            else
+                playerHPBar.color = new Color(0.8f, 0.2f, 0.2f, 1f); // Red
+            
+            monsterHPText.text = $"{monster.currentHP}/{monster.hp}";
+            monsterHPBar.fillAmount = monster.GetHPPercentage();
+            
+            // Update Block
+            playerBlockText.text = $"🛡️ {battleSystem.PlayerBlock}";
+            monsterBlockText.text = $"🛡️ {battleSystem.MonsterBlock}";
+            
+            // Update Energy
+            energyText.text = $"{battleSystem.PlayerEnergy}/{battleSystem.MaxEnergy}";
+            turnCountText.text = $"턴 {battleSystem.TurnCount}";
+            
+            // Update Deck Info
+            drawPileText.text = $"📚 덱: {battleSystem.GetDrawPileCount()}";
+            discardPileText.text = $"🗑️ 버림: {battleSystem.GetDiscardPileCount()}";
+            exhaustPileText.text = $"💨 소멸: {battleSystem.GetExhaustPileCount()}";
+            
+            // Update Intent
+            UpdateMonsterIntent();
+            
+            // Update Buffs
+            UpdateBuffs(true);
+            UpdateBuffs(false);
+            
+            // Update Hand
+            UpdateHandDisplay();
+            
+            // 카드 상태 디버그 로그
+            AddToLog($"[업데이트] 손패: {battleSystem.Hand.Count}장, 에너지: {battleSystem.PlayerEnergy}/{battleSystem.MaxEnergy}", Color.gray);
+            
+            // Check if player has no playable cards
+            bool hasPlayableCard = false;
+            foreach (var card in battleSystem.Hand)
+            {
+                if (card.cost <= battleSystem.PlayerEnergy)
+                {
+                    hasPlayableCard = true;
+                    break;
+                }
+            }
+            
+            // Update end turn button appearance
+            if (endTurnButton != null)
+            {
+                var btnImg = endTurnButton.GetComponent<Image>();
+                if (!hasPlayableCard && battleSystem.Hand.Count > 0)
+                {
+                    // Suggest end turn when no playable cards
+                    if (btnImg != null)
+                    {
+                        btnImg.color = new Color(0.9f, 0.5f, 0.3f, 1f); // Bright orange
+                    }
+                    
+                    // Start auto-end timer only if completely stuck
+                    if (!autoEndTurnStarted && battleSystem.PlayerEnergy == 0)
+                    {
+                        autoEndTurnStarted = true;
+                        StartCoroutine(AutoEndTurn());
+                    }
+                }
+                else if (battleSystem.Hand.Count == 0)
+                {
+                    // Must end turn when no cards
+                    if (btnImg != null)
+                    {
+                        btnImg.color = new Color(1f, 0.6f, 0.3f, 1f); // Very bright
+                        StartCoroutine(PulseButton(endTurnButton.transform));
+                    }
+                    
+                    if (!autoEndTurnStarted)
+                    {
+                        autoEndTurnStarted = true;
+                        StartCoroutine(AutoEndTurn());
+                    }
+                }
+                else
+                {
+                    // Normal state
+                    autoEndTurnStarted = false;
+                    
+                    if (btnImg != null)
+                    {
+                        btnImg.color = new Color(0.6f, 0.3f, 0.2f, 0.9f); // Normal
+                    }
+                }
+            }
+        }
+        
+        void UpdateDebugInfo()
+        {
+            if (debugText == null) return;
+            
+            string info = "";
+            info += $"처리중: {isProcessingCard}\n";
+            info += $"자동턴종료: {autoEndTurnStarted}\n";
+            info += $"턴: {battleSystem.TurnCount}\n";
+            info += $"에너지: {battleSystem.PlayerEnergy}/{battleSystem.MaxEnergy}\n";
+            info += $"손패: {battleSystem.Hand.Count}장\n";
+            info += $"덱: {battleSystem.GetDrawPileCount()}장\n";
+            info += $"버림: {battleSystem.GetDiscardPileCount()}장\n";
+            info += $"\n== 카드 상태 ==\n";
+            
+            for (int i = 0; i < battleSystem.Hand.Count && i < 5; i++)
+            {
+                var card = battleSystem.Hand[i];
+                bool canPlay = battleSystem.PlayerEnergy >= card.cost;
+                info += $"{i+1}. {card.name} ({card.cost}) - {(canPlay ? "O" : "X")}\n";
+            }
+            
+            info += $"\n[테스트]\nF3: 카드추가\nF4: 에너지+5\nF5: 모든카드사용가능";
+            
+            debugText.text = info;
+        }
+        
+        void UpdateComboDisplay()
+        {
+            if (comboDisplay == null) return;
+            
+            int combo = battleSystem.ComboCount;
+            float multiplier = battleSystem.ComboMultiplier;
+            
+            if (combo > 0)
+            {
+                comboDisplay.SetActive(true);
+                comboText.text = $"🔥 COMBO x{combo}";
+                comboMultiplierText.text = $"{(int)(multiplier * 100)}% 효과";
+                
+                // 콤보 수에 따라 색상 변경
+                if (combo >= 5)
+                {
+                    comboText.color = Color.red;
+                    StartCoroutine(PulseCombo());
+                }
+                else if (combo >= 3)
+                {
+                    comboText.color = new Color(1f, 0.5f, 0);
+                }
+                else
+                {
+                    comboText.color = Color.yellow;
+                }
+            }
+            else
+            {
+                comboDisplay.SetActive(false);
+            }
+        }
+        
+        void UpdateCPDisplay()
+        {
+            if (playerCPText == null) return;
+            
+            // 전투력 계산
+            int playerCP = player.STR + player.DEX + player.INT;
+            
+            // 장비 보너스
+            if (player.equips != null)
+            {
+                if (!string.IsNullOrEmpty(player.equips.weapon))
+                {
+                    var weapon = battleSystem.GetType().GetField("inventory", 
+                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                        ?.GetValue(battleSystem) as InventorySystem;
+                    if (weapon != null)
+                    {
+                        var item = weapon.GetItem(player.equips.weapon);
+                        if (item != null) playerCP += item.power;
+                    }
+                }
+            }
+            
+            playerCPText.text = $"CP: {playerCP}";
+            
+            // CP에 따라 색상 변경
+            if (playerCP > 300)
+                playerCPText.color = Color.magenta;
+            else if (playerCP > 200)
+                playerCPText.color = Color.yellow;
+            else if (playerCP > 100)
+                playerCPText.color = Color.cyan;
+            else
+                playerCPText.color = Color.white;
+        }
+        
+        IEnumerator PulseCombo()
+        {
+            if (comboDisplay == null) yield break;
+            
+            float duration = 0.3f;
+            float elapsed = 0;
+            Vector3 originalScale = comboDisplay.transform.localScale;
+            
+            while (elapsed < duration && comboDisplay != null)
+            {
+                elapsed += Time.deltaTime;
+                float scale = 1f + Mathf.Sin(elapsed * Mathf.PI * 4f) * 0.2f;
+                comboDisplay.transform.localScale = originalScale * scale;
+                yield return null;
+            }
+            
+            if (comboDisplay != null)
+                comboDisplay.transform.localScale = originalScale;
+        }
+        
+        void CreateComboDisplay()
+        {
+            // Combo Display - Center Top
+            comboDisplay = new GameObject("ComboDisplay", typeof(RectTransform));
+            comboDisplay.transform.SetParent(battlePanel.transform, false);
+            var rect = comboDisplay.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.4f, 0.92f);
+            rect.anchorMax = new Vector2(0.6f, 0.98f);
+            
+            var bg = comboDisplay.AddComponent<Image>();
+            bg.color = new Color(0.8f, 0.4f, 0, 0.8f);
+            
+            comboText = UIHelper.CreateText(comboDisplay.transform, "ComboText", "🔥 COMBO x0", 18,
+                                          new Vector2(0.5f, 0.5f), Color.yellow);
+            comboText.alignment = TextAnchor.MiddleCenter;
+            comboText.fontStyle = FontStyle.Bold;
+            
+            comboMultiplierText = UIHelper.CreateText(comboDisplay.transform, "MultiplierText", "100%", 12,
+                                                    new Vector2(0.5f, -0.2f), Color.white);
+            comboMultiplierText.alignment = TextAnchor.MiddleCenter;
+        }
+        
+        void CreateCPDisplay()
+        {
+            // CP Display - Player Area
+            playerCPText = UIHelper.CreateText(playerArea.transform, "CPText", "CP: 0", 14,
+                                             new Vector2(0.5f, -0.15f), Color.cyan);
+            playerCPText.alignment = TextAnchor.MiddleCenter;
+            playerCPText.fontStyle = FontStyle.Bold;
+        }
+        
+        void UpdateMonsterIntent()
+        {
+            var intent = battleSystem.NextMonsterAction;
+            if (intent != null && monsterIntentDisplay != null)
+            {
+                var intentText = monsterIntentDisplay.transform.Find("IntentText")?.GetComponent<Text>();
+                if (intentText != null)
+                {
+                    intentText.text = $"{intent.icon}\n{intent.value}";
+                }
+                monsterIntentDisplay.SetActive(true);
+            }
+        }
+        
+        void UpdateBuffs(bool isPlayer)
+        {
+            var container = isPlayer ? playerBuffsContainer : monsterBuffsContainer;
+            var buffs = isPlayer ? battleSystem.PlayerBuffs : battleSystem.MonsterBuffs;
+            
+            // Clear old buffs
+            foreach (Transform child in container.transform)
+            {
+                Destroy(child.gameObject);
+            }
+            
+            // Create buff icons
+            foreach (var buff in buffs)
+            {
+                var buffIcon = new GameObject($"Buff_{buff.Key}", typeof(RectTransform));
+                buffIcon.transform.SetParent(container.transform, false);
+                
+                var rect = buffIcon.GetComponent<RectTransform>();
+                rect.sizeDelta = new Vector2(25, 25);
+                
+                var bg = buffIcon.AddComponent<Image>();
+                bg.color = buff.Value.value > 0 ? 
+                    new Color(0.2f, 0.5f, 0.2f, 0.8f) : 
+                    new Color(0.5f, 0.2f, 0.2f, 0.8f);
+                
+                var text = UIHelper.CreateText(buffIcon.transform, "Value", 
+                                             buff.Value.value.ToString(), 10,
+                                             new Vector2(0.5f, 0.5f), Color.white);
+                text.alignment = TextAnchor.MiddleCenter;
+            }
+        }
+        
+        void UpdateHandDisplay()
+        {
+            // Clear old cards
+            foreach (var card in handCards)
+            {
+                if (card != null) Destroy(card);
+            }
+            handCards.Clear();
+            
+            var hand = battleSystem.Hand;
+            if (hand == null || hand.Count == 0) return;
+            
+            // Calculate card positions (fan layout)
+            float cardWidth = 100f;
+            float cardHeight = 140f;
+            float baseY = 70f;
+            
+            // Single card special case
+            if (hand.Count == 1)
+            {
+                var card = hand[0];
+                var cardObj = CreateCardObject(card, 0);
+                cardObj.transform.SetParent(cardHandArea.transform, false);
+                
+                var rect = cardObj.GetComponent<RectTransform>();
+                rect.anchorMin = new Vector2(0.5f, 0.5f);
+                rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(cardWidth, cardHeight);
+                rect.anchoredPosition = new Vector2(0, baseY);  // Center position
+                rect.localRotation = Quaternion.identity;  // No rotation
+                
+                handCards.Add(cardObj);
+                return;
+            }
+            
+            // Multiple cards - fan layout
+            float totalWidth = hand.Count * 80f;
+            float startX = -totalWidth / 2f + cardWidth / 2f;
+            float maxAngle = Mathf.Min(20f, hand.Count * 3f);
+            
+            for (int i = 0; i < hand.Count; i++)
+            {
+                var card = hand[i];
+                var cardObj = CreateCardObject(card, i);
+                cardObj.transform.SetParent(cardHandArea.transform, false);
+                
+                // Position in fan layout
+                float t = (float)i / (hand.Count - 1);
+                float angle = Mathf.Lerp(-maxAngle, maxAngle, t);
+                float yOffset = Mathf.Abs(angle) * 0.5f;
+                
+                var rect = cardObj.GetComponent<RectTransform>();
+                rect.anchorMin = new Vector2(0.5f, 0.5f);
+                rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(cardWidth, cardHeight);
+                rect.anchoredPosition = new Vector2(startX + i * 80f, baseY - yOffset);
+                rect.localRotation = Quaternion.Euler(0, 0, -angle);
+                
+                handCards.Add(cardObj);
+            }
+        }
+        
+        GameObject CreateCardObject(BattleCard card, int index)
+        {
+            var cardObj = new GameObject($"Card_{index}", typeof(RectTransform));
+            
+            // Store card reference in the GameObject
+            var cardData = cardObj.AddComponent<CardUIData>();
+            cardData.card = card;
+            cardData.originalIndex = index;
+            
+            // Card Background
+            var cardImg = cardObj.AddComponent<Image>();
+            
+            // Rarity colors
+            switch (card.rarity)
+            {
+                case CardRarity.Common:
+                    cardImg.color = new Color(0.5f, 0.5f, 0.5f, 0.95f);
+                    break;
+                case CardRarity.Rare:
+                    cardImg.color = new Color(0.3f, 0.4f, 0.7f, 0.95f);
+                    break;
+                case CardRarity.Epic:
+                    cardImg.color = new Color(0.5f, 0.3f, 0.7f, 0.95f);
+                    break;
+                case CardRarity.Legendary:
+                    cardImg.color = new Color(0.8f, 0.6f, 0.2f, 0.95f);
+                    break;
+            }
+            
+            // Check if playable
+            bool canPlay = battleSystem.PlayerEnergy >= card.cost;
+            if (!canPlay)
+            {
+                cardImg.color *= 0.5f;
+            }
+            
+            // Card Type Border Color
+            var border = new GameObject("Border", typeof(RectTransform));
+            border.transform.SetParent(cardObj.transform, false);
+            var borderImg = border.AddComponent<Image>();
+            
+            switch (card.cardType)
+            {
+                case BattleCardType.Attack:
+                    borderImg.color = new Color(0.8f, 0.3f, 0.3f, 1f);
+                    break;
+                case BattleCardType.Skill:
+                    borderImg.color = new Color(0.3f, 0.8f, 0.3f, 1f);
+                    break;
+                case BattleCardType.Power:
+                    borderImg.color = new Color(0.3f, 0.3f, 0.8f, 1f);
+                    break;
+            }
+            
+            var borderRect = border.GetComponent<RectTransform>();
+            borderRect.anchorMin = Vector2.zero;
+            borderRect.anchorMax = Vector2.one;
+            borderRect.offsetMin = new Vector2(-2, -2);
+            borderRect.offsetMax = new Vector2(2, 2);
+            border.transform.SetAsFirstSibling();
+            
+            // Energy Cost
+            var costBg = new GameObject("Cost", typeof(RectTransform));
+            costBg.transform.SetParent(cardObj.transform, false);
+            var costImg = costBg.AddComponent<Image>();
+            costImg.color = new Color(0.2f, 0.4f, 0.7f, 1f);
+            var costRect = costBg.GetComponent<RectTransform>();
+            costRect.anchorMin = new Vector2(-0.05f, 0.85f);
+            costRect.anchorMax = new Vector2(0.2f, 1.05f);
+            
+            var costText = UIHelper.CreateText(costBg.transform, "CostText", card.cost.ToString(), 18,
+                                             new Vector2(0.5f, 0.5f), Color.white);
+            costText.alignment = TextAnchor.MiddleCenter;
+            costText.fontStyle = FontStyle.Bold;
+            
+            // Card Name
+            var nameText = UIHelper.CreateText(cardObj.transform, "Name", card.name, 12,
+                                             new Vector2(0.5f, 0.75f), Color.white);
+            nameText.alignment = TextAnchor.MiddleCenter;
+            nameText.fontStyle = FontStyle.Bold;
+            
+            // Card Icon
+            var iconText = UIHelper.CreateText(cardObj.transform, "Icon", card.icon, 24,
+                                             new Vector2(0.5f, 0.55f), Color.white);
+            iconText.alignment = TextAnchor.MiddleCenter;
+            
+            // Card Description
+            var descText = UIHelper.CreateText(cardObj.transform, "Desc", card.description, 10,
+                                             new Vector2(0.5f, 0.3f), Color.white);
+            descText.alignment = TextAnchor.MiddleCenter;
+            var descRect = descText.GetComponent<RectTransform>();
+            descRect.anchorMin = new Vector2(0.1f, 0.15f);
+            descRect.anchorMax = new Vector2(0.9f, 0.45f);
+            
+            // Button & Events
+            var btn = cardObj.AddComponent<Button>();
+            btn.interactable = canPlay;
+            
+            // 디버그 표시
+            if (!canPlay)
+            {
+                var debugLabel = UIHelper.CreateText(cardObj.transform, "DebugLabel", "X", 20,
+                                                   new Vector2(0.5f, 0.5f), Color.red);
+                debugLabel.fontStyle = FontStyle.Bold;
+            }
+            
+            // Use card reference instead of index
+            btn.onClick.AddListener(() => 
+            {
+                // 디버그 로그
+                AddToLog($"[클릭] {card.name} - 사용가능: {canPlay}, 처리중: {isProcessingCard}", Color.cyan);
+                
+                // Double click prevention
+                if (!canPlay || cardData == null || !btn.interactable) 
+                {
+                    AddToLog($"[클릭] 카드 사용 불가! canPlay:{canPlay}, interactable:{btn.interactable}", Color.red);
+                    return;
+                }
+                
+                // Immediately disable to prevent double click
+                btn.interactable = false;
+                
+                PlayCardByReference(cardData.card, cardObj);
+            });
+            
+            // Hover effects
+            var eventTrigger = cardObj.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+            
+            var pointerEnter = new UnityEngine.EventSystems.EventTrigger.Entry();
+            pointerEnter.eventID = UnityEngine.EventSystems.EventTriggerType.PointerEnter;
+            pointerEnter.callback.AddListener((data) => OnCardHover(cardObj, true));
+            eventTrigger.triggers.Add(pointerEnter);
+            
+            var pointerExit = new UnityEngine.EventSystems.EventTrigger.Entry();
+            pointerExit.eventID = UnityEngine.EventSystems.EventTriggerType.PointerExit;
+            pointerExit.callback.AddListener((data) => OnCardHover(cardObj, false));
+            eventTrigger.triggers.Add(pointerExit);
+            
+            return cardObj;
+        }
+        
+        void OnCardHover(GameObject card, bool isHovering)
+        {
+            if (isHovering)
+            {
+                hoveredCard = card;
+                card.transform.localScale = Vector3.one * 1.15f;
+                card.transform.localPosition += Vector3.up * 30;
+                card.transform.SetAsLastSibling();
+            }
+            else if (hoveredCard == card)
+            {
+                hoveredCard = null;
+                card.transform.localScale = Vector3.one;
+                card.transform.localPosition -= Vector3.up * 30;
+            }
+        }
+        
+        void PlayCardByReference(BattleCard card, GameObject cardObj)
+        {
+            if (battleSystem == null || !battleSystem.IsInCombat) return;
+            if (card == null || cardObj == null) return;
+            
+            // 디버그 로그
+            AddToLog($"[DEBUG] 카드 클릭: {card.name}, 처리중: {isProcessingCard}", Color.magenta);
+            
+            // Prevent processing if already animating
+            if (isProcessingCard) 
+            {
+                AddToLog($"[DEBUG] 이미 처리중! 무시함", Color.red);
+                return;
+            }
+            isProcessingCard = true;
+            
+            // Find the card index in current hand
+            var hand = battleSystem.Hand;
+            int cardIndex = -1;
+            for (int i = 0; i < hand.Count; i++)
+            {
+                if (hand[i] == card)
+                {
+                    cardIndex = i;
+                    break;
+                }
+            }
+            
+            if (cardIndex >= 0)
+            {
+                // Disable all card buttons immediately to prevent double clicks
+                foreach (var handCard in handCards)
+                {
+                    var btn = handCard?.GetComponent<Button>();
+                    if (btn != null) btn.interactable = false;
+                }
+                
+                if (battleSystem.PlayCard(cardIndex))
+                {
+                    // Card played successfully
+                    AddToLog($"[DEBUG] 카드 사용 성공! {card.name}", Color.green);
+                    StartCoroutine(CardPlayAnimation(cardObj));
+                }
+                else
+                {
+                    // Re-enable buttons if play failed
+                    AddToLog($"[DEBUG] 카드 사용 실패! 비용 부족?", Color.red);
+                    isProcessingCard = false;
+                    UpdateUI();
+                }
+            }
+            else
+            {
+                isProcessingCard = false;
+                UpdateUI(); // 업데이트 추가
+            }
+        }
+        
+        // Keep old PlayCard method for compatibility but deprecated
+        void PlayCard(int index)
+        {
+            Debug.LogWarning("PlayCard(int) is deprecated, use PlayCardByReference instead");
+        }
+        
+        IEnumerator CardPlayAnimation(GameObject card)
+        {
+            // Simple fade out animation
+            CanvasGroup canvasGroup = null;
+            
+            // Unity Object null check (different from C# null)
+            if (card != null && card)
+            {
+                canvasGroup = card.GetComponent<CanvasGroup>();
+                if (canvasGroup == null)
+                    canvasGroup = card.AddComponent<CanvasGroup>();
+            }
+            
+            if (canvasGroup == null) 
+            {
+                // 애니메이션 없이 바로 처리
+                isProcessingCard = false;
+                UpdateUI();
+                yield break;
+            }
+            
+            float duration = 0.3f;
+            float elapsed = 0;
+            
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                
+                // Unity's special null check for destroyed objects
+                if (!card || !canvasGroup)
+                {
+                    break; // yield break 대신 break로 변경
+                }
+                
+                // Try-catch to handle any destroyed object access
+                try
+                {
+                    if (canvasGroup && card)
+                    {
+                        canvasGroup.alpha = 1f - (elapsed / duration);
+                        card.transform.localScale = Vector3.one * (1f + elapsed / duration * 0.5f);
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+                catch (MissingReferenceException)
+                {
+                    // Object was destroyed during animation
+                    break;
+                }
+                catch (System.Exception ex)
+                {
+                    Debug.LogWarning($"CardPlayAnimation error: {ex.Message}");
+                    break;
+                }
+                
+                yield return null;
+            }
+            
+            // Final check before setting final values
+            if (card && canvasGroup)
+            {
+                try
+                {
+                    canvasGroup.alpha = 0;
+                }
+                catch (MissingReferenceException)
+                {
+                    // Object was destroyed, ignore
+                }
+            }
+            
+            // 항상 처리 상태를 초기화하고 UI 업데이트
+            isProcessingCard = false;
+            
+            // 모든 카드 버튼 다시 활성화
+            foreach (var handCard in handCards)
+            {
+                if (handCard != null)
+                {
+                    var btn = handCard.GetComponent<Button>();
+                    var cardData = handCard.GetComponent<CardUIData>();
+                    if (btn != null && cardData != null && cardData.card != null)
+                    {
+                        bool canPlay = battleSystem.PlayerEnergy >= cardData.card.cost;
+                        btn.interactable = canPlay;
+                    }
+                }
+            }
+            
+            UpdateUI();
+            
+            // 카드가 남아있는지 확인하고 필요한 경우 턴 종료 처리
+            if (battleSystem != null && battleSystem.IsInCombat)
+            {
+                if (battleSystem.Hand.Count == 0 || battleSystem.PlayerEnergy == 0)
+                {
+                    // 자동 턴 종료 타이머 시작
+                    if (!autoEndTurnStarted)
+                    {
+                        autoEndTurnStarted = true;
+                        StartCoroutine(AutoEndTurn());
+                    }
+                }
+            }
+        }
+        
+        IEnumerator PulseButton(Transform button)
+        {
+            if (button == null) yield break;
+            
+            float duration = 1f;
+            float elapsed = 0;
+            Vector3 originalScale = button.localScale;
+            
+            while (elapsed < duration && button != null)
+            {
+                elapsed += Time.deltaTime;
+                float scale = 1f + Mathf.Sin(elapsed * Mathf.PI * 2f) * 0.1f;
+                button.localScale = originalScale * scale;
+                yield return null;
+            }
+            
+            if (button != null)
+                button.localScale = originalScale;
+        }
+        
+        void AddToLog(string message, Color color)
+        {
+            if (combatLogText == null) return;
+            
+            string colorHex = ColorUtility.ToHtmlStringRGB(color);
+            combatLogText.text += $"<color=#{colorHex}>{message}</color>\n";
+            
+            Canvas.ForceUpdateCanvases();
+            if (combatLogScroll != null)
+            {
+                combatLogScroll.verticalNormalizedPosition = 0;
+            }
+        }
+        
+        IEnumerator ProcessEndTurn()
+        {
+            if (!battleSystem.IsInCombat) yield break;
+            
+            // Disable end turn button
+            if (endTurnButton != null)
+                endTurnButton.interactable = false;
+            
+            // Monster turn animation
+            yield return StartCoroutine(ShowMonsterAction());
+            
+            // Process monster action
+            battleSystem.EndTurn();
+            
+            // Re-enable end turn button
+            if (endTurnButton != null && battleSystem.IsInCombat)
+                endTurnButton.interactable = true;
+        }
+        
+        IEnumerator ShowMonsterAction()
+        {
+            if (battleSystem.NextMonsterAction == null) yield break;
+            
+            // Create monster "card" effect
+            var monsterCard = new GameObject("MonsterCard", typeof(RectTransform));
+            monsterCard.transform.SetParent(battlePanel.transform, false);
+            
+            var rect = monsterCard.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.7f);
+            rect.anchorMax = new Vector2(0.5f, 0.7f);
+            rect.sizeDelta = new Vector2(120, 160);
+            rect.anchoredPosition = new Vector2(200, 0); // Start from right side
+            
+            // Card background
+            var cardImg = monsterCard.AddComponent<Image>();
+            cardImg.color = new Color(0.5f, 0.2f, 0.2f, 0.95f); // Dark red for monster
+            
+            // Card content
+            var icon = UIHelper.CreateText(monsterCard.transform, "Icon", 
+                                          battleSystem.NextMonsterAction.icon, 40,
+                                          new Vector2(0.5f, 0.6f), Color.white);
+            icon.alignment = TextAnchor.MiddleCenter;
+            
+            var value = UIHelper.CreateText(monsterCard.transform, "Value",
+                                           battleSystem.NextMonsterAction.value.ToString(), 24,
+                                           new Vector2(0.5f, 0.3f), Color.yellow);
+            value.alignment = TextAnchor.MiddleCenter;
+            
+            // Add canvas group for fade
+            var canvasGroup = monsterCard.AddComponent<CanvasGroup>();
+            canvasGroup.alpha = 0;
+            
+            // Animate card sliding in
+            float duration = 0.5f;
+            float elapsed = 0;
+            Vector2 startPos = new Vector2(200, 0);
+            Vector2 targetPos = new Vector2(0, 0);
+            
+            // Fade in and slide
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = elapsed / duration;
+                
+                rect.anchoredPosition = Vector2.Lerp(startPos, targetPos, t);
+                canvasGroup.alpha = Mathf.Lerp(0, 1, t);
+                
+                yield return null;
+            }
+            
+            // Hold for a moment
+            yield return new WaitForSeconds(0.8f);
+            
+            // Flash effect when attacking
+            // Check icon instead of type to avoid enum issues
+            if (battleSystem.NextMonsterAction.icon == "⚔️" || 
+                battleSystem.NextMonsterAction.icon == "💢")
+            {
+                // Create slash effect
+                var slash = new GameObject("SlashEffect", typeof(RectTransform));
+                slash.transform.SetParent(battlePanel.transform, false);
+                
+                var slashRect = slash.GetComponent<RectTransform>();
+                slashRect.anchorMin = new Vector2(0.2f, 0.4f);
+                slashRect.anchorMax = new Vector2(0.3f, 0.5f);
+                
+                var slashText = slash.AddComponent<Text>();
+                slashText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                slashText.text = "💥";
+                slashText.fontSize = 60;
+                slashText.color = Color.yellow;
+                slashText.alignment = TextAnchor.MiddleCenter;
+                
+                // Shake player area
+                StartCoroutine(ShakeEffect(playerArea.transform, 0.3f, 10f));
+                
+                // Remove slash after delay
+                Destroy(slash, 0.5f);
+            }
+            
+            // Fade out and move down
+            elapsed = 0;
+            Vector2 endPos = new Vector2(0, -100);
+            
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = elapsed / duration;
+                
+                rect.anchoredPosition = Vector2.Lerp(targetPos, endPos, t);
+                canvasGroup.alpha = Mathf.Lerp(1, 0, t);
+                monsterCard.transform.localScale = Vector3.one * (1f - t * 0.3f);
+                
+                yield return null;
+            }
+            
+            Destroy(monsterCard);
+        }
+        
+        IEnumerator ShakeEffect(Transform target, float duration, float magnitude)
+        {
+            Vector3 originalPos = target.localPosition;
+            float elapsed = 0;
+            
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                
+                float x = Random.Range(-1f, 1f) * magnitude;
+                float y = Random.Range(-1f, 1f) * magnitude;
+                
+                target.localPosition = originalPos + new Vector3(x, y, 0);
+                
+                yield return null;
+            }
+            
+            target.localPosition = originalPos;
+        }
+        
+        void OnCombatEnd(bool victory, int expGain, int goldGain, List<BattleCard> cardRewards)
+        {
+            isProcessingCard = false;
+            autoEndTurnStarted = false;
+            StartCoroutine(ShowCombatResult(victory, expGain, goldGain, cardRewards));
+        }
+        
+        IEnumerator ShowCombatResult(bool victory, int expGain, int goldGain, List<BattleCard> cardRewards)
+        {
+            yield return new WaitForSeconds(1f);
+            
+            // Result Popup
+            var resultPopup = UIHelper.CreatePanel(battlePanel, "ResultPopup");
+            var rect = resultPopup.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.3f, 0.3f);
+            rect.anchorMax = new Vector2(0.7f, 0.7f);
+            
+            var bg = resultPopup.GetComponent<Image>();
+            bg.color = victory ? 
+                new Color(0.1f, 0.3f, 0.1f, 0.95f) : 
+                new Color(0.3f, 0.1f, 0.1f, 0.95f);
+            
+            // Title
+            var title = UIHelper.CreateText(resultPopup.transform, "Title",
+                                          victory ? "🎉 승리! 🎉" : "💀 패배 💀", 36,
+                                          new Vector2(0.5f, 0.8f),
+                                          victory ? Color.yellow : Color.red);
+            title.alignment = TextAnchor.MiddleCenter;
+            title.fontStyle = FontStyle.Bold;
+            
+            if (victory)
+            {
+                var rewardText = $"획득:\n⭐ 경험치 +{expGain}\n💰 골드 +{goldGain}";
+                var rewards = UIHelper.CreateText(resultPopup.transform, "Rewards", rewardText, 20,
+                                                new Vector2(0.5f, 0.5f), Color.white);
+                rewards.alignment = TextAnchor.MiddleCenter;
+                
+                if (cardRewards != null && cardRewards.Count > 0)
+                {
+                    yield return new WaitForSeconds(1f);
+                    ShowCardRewards(cardRewards);
+                }
+            }
+            
+            // Continue Button
+            var continueBtn = UIHelper.CreateButton(resultPopup.transform, "Continue", "계속",
+                                                  new Vector2(0.5f, 0.2f), () =>
+            {
+                Destroy(resultPopup);
+                if (cardRewardPanel != null)
+                    Destroy(cardRewardPanel);
+                
+                battlePanel.SetActive(false);
+                
+                // Return to game without progressing story
+                if (Game.Instance != null)
+                {
+                    Game.Instance.gamePlayPanel?.SetActive(true);
+                    Game.Instance.UpdateDisplay();
+                }
+            });
+            
+            var btnRect = continueBtn.GetComponent<RectTransform>();
+            btnRect.sizeDelta = new Vector2(150, 50);
+        }
+        
+        void ShowCardRewards(List<BattleCard> cards)
+        {
+            cardRewardPanel = UIHelper.CreatePanel(battlePanel, "CardRewardPanel");
+            var rect = cardRewardPanel.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.2f, 0.25f);
+            rect.anchorMax = new Vector2(0.8f, 0.75f);
+            
+            var bg = cardRewardPanel.GetComponent<Image>();
+            bg.color = new Color(0.2f, 0.2f, 0.3f, 0.95f);
+            
+            var title = UIHelper.CreateText(cardRewardPanel.transform, "Title", 
+                                          "카드 선택 (1장)", 24,
+                                          new Vector2(0.5f, 0.9f), Color.yellow);
+            title.alignment = TextAnchor.MiddleCenter;
+            
+            // Display 3 cards
+            float spacing = 0.25f;
+            for (int i = 0; i < cards.Count && i < 3; i++)
+            {
+                var card = cards[i];
+                var cardObj = CreateCardObject(card, i);
+                cardObj.transform.SetParent(cardRewardPanel.transform, false);
+                
+                var cardRect = cardObj.GetComponent<RectTransform>();
+                cardRect.anchorMin = new Vector2(0.17f + i * spacing, 0.25f);
+                cardRect.anchorMax = new Vector2(0.33f + i * spacing, 0.75f);
+                
+                // 카드 보상 선택에서는 항상 클릭 가능하게
+                var btn = cardObj.GetComponent<Button>();
+                btn.interactable = true;  // 강제로 활성화
+                
+                // 클릭 시 어두워진 카드도 원래 색상으로 복구
+                var cardImg = cardObj.GetComponent<Image>();
+                if (cardImg != null)
+                {
+                    var originalColor = cardImg.color;
+                    if (originalColor.r < 0.3f) // 어두워진 상태면
+                    {
+                        cardImg.color = new Color(originalColor.r * 2f, originalColor.g * 2f, originalColor.b * 2f, originalColor.a);
+                    }
+                }
+                
+                // Get card data component
+                var cardData = cardObj.GetComponent<CardUIData>();
+                
+                btn.onClick.RemoveAllListeners();
+                btn.onClick.AddListener(() =>
+                {
+                    // Prevent double clicks
+                    if (cardRewardPanel == null) return;
+                    
+                    // Disable all reward buttons
+                    foreach (Transform child in cardRewardPanel.transform)
+                    {
+                        var childBtn = child.GetComponent<Button>();
+                        if (childBtn != null) childBtn.interactable = false;
+                    }
+                    
+                    if (cardData != null && cardData.card != null)
+                    {
+                        battleSystem.AddCardToDeck(cardData.card);
+                        AddToLog($"{cardData.card.name} 카드를 획득했습니다!", Color.cyan);
+                    }
+                    
+                    Destroy(cardRewardPanel);
+                    cardRewardPanel = null;
+                });
+            }
+            
+            // Skip button
+            var skipBtn = UIHelper.CreateButton(cardRewardPanel.transform, "Skip", "건너뛰기",
+                                              new Vector2(0.5f, 0.1f), () =>
+            {
+                Destroy(cardRewardPanel);
+                cardRewardPanel = null;
+            });
+        }
+        
+        void OnDestroy()
+        {
+            if (battleSystem != null)
+            {
+                battleSystem.OnLogUpdate -= AddToLog;
+                battleSystem.OnUIUpdate -= UpdateUI;
+                battleSystem.OnCombatEnd -= OnCombatEnd;
+            }
+        }
+        
+        // 테스트용 핫키 처리
+        void Update()
+        {
+            if (battleSystem == null || !battleSystem.IsInCombat) return;
+            
+            // F3: 임의 카드 추가
+            if (Input.GetKeyDown(KeyCode.F3))
+            {
+                battleSystem.DrawCards(1);
+                AddToLog("[디버그] 카드 1장 추가!", Color.yellow);
+            }
+            
+            // F4: 에너지 회복
+            if (Input.GetKeyDown(KeyCode.F4))
+            {
+                var field = battleSystem.GetType().GetField("playerEnergy", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (field != null)
+                {
+                    field.SetValue(battleSystem, battleSystem.MaxEnergy);
+                    UpdateUI();
+                    AddToLog("[디버그] 에너지 완충!", Color.yellow);
+                }
+            }
+            
+            // F5: 모든 카드 무료로
+            if (Input.GetKeyDown(KeyCode.F5))
+            {
+                foreach (var card in battleSystem.Hand)
+                {
+                    card.cost = 0;
+                }
+                UpdateUI();
+                AddToLog("[디버그] 모든 카드 무료!", Color.yellow);
+            }
+        }
+    }
+    
+    // Helper class to store card data - v25
+    public class CardUIData : MonoBehaviour
+    {
+        public BattleCard card;
+        public int originalIndex;
+    }
+}

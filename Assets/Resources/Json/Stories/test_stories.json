@@ -1,0 +1,239 @@
+[
+  {
+    "id": "start",
+    "text": "당신은 작은 마을에서 눈을 뜹니다. 주변을 둘러보니 상인과 숲이 보입니다.",
+    "type": 0,
+    "progressGain": 2,
+    "choices": [
+      {
+        "text": "상인을 만나러 간다",
+        "stat": "",
+        "baseChance": 100,
+        "successId": "merchant_intro",
+        "failId": "",
+        "successRewards": [],
+        "failPenalties": []
+      },
+      {
+        "text": "숲으로 들어간다 (STR 체크)",
+        "stat": "STR",
+        "baseChance": 30,
+        "successId": "forest_success",
+        "failId": "forest_fail",
+        "successRewards": [
+          {"type": "exp", "value": 10},
+          {"type": "gold", "value": 20}
+        ],
+        "failPenalties": [
+          {"type": "hp", "value": -5}
+        ]
+      },
+      {
+        "text": "마을을 탐험한다",
+        "stat": "",
+        "baseChance": 100,
+        "successId": "village_explore",
+        "failId": "",
+        "successRewards": [],
+        "failPenalties": []
+      }
+    ],
+    "rewards": [],
+    "conditions": []
+  },
+  {
+    "id": "merchant_intro",
+    "text": "상인이 당신을 반갑게 맞이합니다. '여행자여, 이 물건들이 도움이 될 거요!'",
+    "type": 0,
+    "progressGain": 2,
+    "choices": [
+      {
+        "text": "체력 물약을 받는다",
+        "stat": "",
+        "baseChance": 100,
+        "successId": "start",
+        "failId": "",
+        "successRewards": [
+          {"type": "item", "key": "potion_health", "value": 2}
+        ],
+        "failPenalties": []
+      },
+      {
+        "text": "로프를 받는다",
+        "stat": "",
+        "baseChance": 100,
+        "successId": "start",
+        "failId": "",
+        "successRewards": [
+          {"type": "item", "key": "rope", "value": 1}
+        ],
+        "failPenalties": []
+      },
+      {
+        "text": "금반지를 훔친다 (DEX 체크)",
+        "stat": "DEX",
+        "baseChance": 20,
+        "successId": "steal_success",
+        "failId": "steal_fail",
+        "successRewards": [
+          {"type": "item", "key": "gold_ring", "value": 1},
+          {"type": "infamy", "value": 5}
+        ],
+        "failPenalties": [
+          {"type": "gold", "value": -50},
+          {"type": "fame", "value": -10}
+        ]
+      }
+    ],
+    "rewards": [],
+    "conditions": []
+  },
+  {
+    "id": "forest_success",
+    "text": "숲에서 숨겨진 보물상자를 발견했습니다! 안에는 검과 마법 스크롤이 들어있습니다.",
+    "type": 0,
+    "progressGain": 3,
+    "choices": [
+      {
+        "text": "모두 가져간다",
+        "stat": "",
+        "baseChance": 100,
+        "successId": "start",
+        "failId": "",
+        "successRewards": [
+          {"type": "item", "key": "sword_basic", "value": 1},
+          {"type": "item", "key": "magic_scroll", "value": 1},
+          {"type": "gold", "value": 50}
+        ],
+        "failPenalties": []
+      },
+      {
+        "text": "검만 가져간다",
+        "stat": "",
+        "baseChance": 100,
+        "successId": "start",
+        "failId": "",
+        "successRewards": [
+          {"type": "item", "key": "sword_basic", "value": 1}
+        ],
+        "failPenalties": []
+      }
+    ],
+    "rewards": [],
+    "conditions": []
+  },
+  {
+    "id": "forest_fail",
+    "text": "숲에서 길을 잃었습니다. 늑대의 울음소리가 들려옵니다...",
+    "type": 0,
+    "progressGain": 1,
+    "choices": [
+      {
+        "text": "서둘러 도망친다",
+        "stat": "DEX",
+        "baseChance": 40,
+        "successId": "start",
+        "failId": "wolf_attack",
+        "successRewards": [],
+        "failPenalties": [
+          {"type": "hp", "value": -3}
+        ]
+      },
+      {
+        "text": "조용히 숨는다",
+        "stat": "INT",
+        "baseChance": 50,
+        "successId": "start",
+        "failId": "start",
+        "successRewards": [],
+        "failPenalties": []
+      }
+    ],
+    "rewards": [],
+    "conditions": []
+  },
+  {
+    "id": "village_explore",
+    "text": "마을을 둘러보던 중 신비한 용의 비늘을 파는 상인을 발견했습니다.",
+    "type": 0,
+    "progressGain": 2,
+    "choices": [
+      {
+        "text": "용의 비늘을 구매한다 (100 Gold)",
+        "stat": "",
+        "baseChance": 100,
+        "successId": "dragon_scale_bought",
+        "failId": "not_enough_gold",
+        "successRewards": [
+          {"type": "item", "key": "dragon_scale", "value": 1},
+          {"type": "gold", "value": -100}
+        ],
+        "failPenalties": []
+      },
+      {
+        "text": "그냥 지나친다",
+        "stat": "",
+        "baseChance": 100,
+        "successId": "start",
+        "failId": "",
+        "successRewards": [],
+        "failPenalties": []
+      }
+    ],
+    "rewards": [],
+    "conditions": []
+  },
+  {
+    "id": "dragon_scale_bought",
+    "text": "용의 비늘이 신비한 빛을 발합니다. 당신은 더 강해진 것 같습니다!",
+    "type": 0,
+    "progressGain": 5,
+    "choices": [
+      {
+        "text": "계속 모험한다",
+        "stat": "",
+        "baseChance": 100,
+        "successId": "start",
+        "failId": "",
+        "successRewards": [
+          {"type": "exp", "value": 50},
+          {"type": "fame", "value": 10}
+        ],
+        "failPenalties": []
+      }
+    ],
+    "rewards": [],
+    "conditions": []
+  },
+  {
+    "id": "steal_success",
+    "text": "성공적으로 금반지를 훔쳤습니다. 하지만 양심이 찔립니다...",
+    "type": 0,
+    "progressGain": 2,
+    "choices": [
+      {
+        "text": "반지를 되돌려준다",
+        "stat": "",
+        "baseChance": 100,
+        "successId": "start",
+        "failId": "",
+        "successRewards": [
+          {"type": "fame", "value": 15},
+          {"type": "infamy", "value": -5}
+        ],
+        "failPenalties": []
+      },
+      {
+        "text": "반지를 가지고 도망친다",
+        "stat": "",
+        "baseChance": 100,
+        "successId": "start",
+        "failId": "",
+        "successRewards": [],
+        "failPenalties": []
+      }
+    ],
+    "rewards": [],
+    "conditions": []
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "id": "merchant",
+  "name": "상인",
+  "tag": "positive",
+  "level": 1,
+  "description": "상점 할인 10%. 거래의 달인.",
+  "triggers": [],
+  "effects": []
+}

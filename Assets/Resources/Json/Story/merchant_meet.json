@@ -1,0 +1,35 @@
+{
+  "id": "merchant_meet",
+  "type": "Short",
+  "appearance": 30,
+  "progressGain": 1,
+  "conditions": [],
+  "paragraphs": [
+    {
+      "id": "start",
+      "text": "길을 걷다가 여행 상인을 만났다.\n그의 배낭에는 다양한 물건들이 가득 차 있다.\n\n\"안녕하세요, 여행자님! 좋은 물건이 많이 있답니다!\""
+    }
+  ],
+  "choices": [
+    {
+      "id": "open_shop",
+      "text": "상점을 연다",
+      "choiceType": "Continue",
+      "basePoint": 0,
+      "statKey": "",
+      "skillKey": "",
+      "nextId": ""
+    },
+    {
+      "id": "leave",
+      "text": "그냥 떠난다",
+      "choiceType": "Continue", 
+      "basePoint": 0,
+      "statKey": "",
+      "skillKey": "",
+      "nextId": ""
+    }
+  ],
+  "rewards": [],
+  "penalties": []
+}

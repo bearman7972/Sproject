@@ -1,0 +1,91 @@
+// Version: v89.3 - Card Tooltip Trigger for BattleCard UI (force recompile)
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+namespace Sproject
+{
+    public class CardTooltipTrigger : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    {
+        private BattleCard cardData;
+        private static GameObject tooltipInstance;
+        
+        public void SetCard(BattleCard card)
+        {
+            cardData = card;
+        }
+        
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            if (cardData != null)
+            {
+                ShowTooltip();
+            }
+        }
+        
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            HideTooltip();
+        }
+        
+        void ShowTooltip()
+        {
+            if (tooltipInstance == null)
+            {
+                tooltipInstance = new GameObject("CardTooltip");
+                var canvas = FindObjectOfType<Canvas>();
+                if (canvas != null)
+                {
+                    tooltipInstance.transform.SetParent(canvas.transform, false);
+                }
+                
+                // Add background
+                var bg = tooltipInstance.AddComponent<UnityEngine.UI.Image>();
+                bg.color = new Color(0, 0, 0, 0.9f);
+                
+                // Add text
+                var textObj = new GameObject("Text");
+                textObj.transform.SetParent(tooltipInstance.transform, false);
+                var text = textObj.AddComponent<UnityEngine.UI.Text>();
+                text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                text.fontSize = 14;
+                text.color = Color.white;
+                text.alignment = TextAnchor.MiddleCenter;
+                
+                var textRect = textObj.GetComponent<RectTransform>();
+                textRect.anchorMin = Vector2.zero;
+                textRect.anchorMax = Vector2.one;
+                textRect.offsetMin = new Vector2(10, 10);
+                textRect.offsetMax = new Vector2(-10, -10);
+                
+                var rect = tooltipInstance.GetComponent<RectTransform>();
+                rect.sizeDelta = new Vector2(200, 100);
+            }
+            
+            // Update content
+            var tooltipText = tooltipInstance.GetComponentInChildren<UnityEngine.UI.Text>();
+            if (tooltipText != null)
+            {
+                tooltipText.text = $"{cardData.name}\nCost: {cardData.cost}\n{cardData.description}";
+            }
+            
+            // Position near mouse
+            var rectTransform = tooltipInstance.GetComponent<RectTransform>();
+            rectTransform.position = Input.mousePosition + new Vector3(100, 0, 0);
+            
+            tooltipInstance.SetActive(true);
+        }
+        
+        void HideTooltip()
+        {
+            if (tooltipInstance != null)
+            {
+                tooltipInstance.SetActive(false);
+            }
+        }
+        
+        void OnDestroy()
+        {
+            HideTooltip();
+        }
+    }
+}

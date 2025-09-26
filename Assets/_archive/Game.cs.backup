@@ -1,0 +1,224 @@
+// Version: v24
+using UnityEngine;
+using UnityEngine.UI;
+using System.Collections.Generic;
+
+namespace Sproject
+{
+    public class Game : MonoBehaviour
+    {
+        public static Game Instance { get; private set; }
+        
+        // Core Systems
+        private PlayerState player;
+        private StoryEngine storyEngine;
+        private CardBattleSystem battleSystem;
+        private CardBattleUI battleUI;
+        
+        // UI Panels
+        public GameObject gamePlayPanel { get; private set; }
+        
+        // UI Elements
+        private Text playerInfoText;
+        private Text storyText;
+        private GameObject choicesContainer;
+        
+        void Awake()
+        {
+            if (Instance != null)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+        }
+        
+        void Start()
+        {
+            InitializeGame();
+            CreateTestUI();
+        }
+        
+        void InitializeGame()
+        {
+            // Initialize player with test data
+            player = new PlayerState
+            {
+                id = "player_001",
+                name = "테스트 플레이어",
+                level = 1,
+                exp = 0,
+                gold = 100,
+                HP = 20,
+                MP = 10,
+                CON = 10,
+                MNT = 10,
+                STR = 10,
+                DEX = 10,
+                INT = 10,
+                DIV = 10,
+                fame = 0,
+                infamy = 0,
+                progress = 0,
+                inventory = new List<Item>(),
+                skills = new List<Skill>()
+            };
+            
+            // Initialize story engine
+            storyEngine = new StoryEngine(player);
+            
+            // Initialize battle system
+            battleSystem = new CardBattleSystem();
+            battleSystem.Initialize(player);
+            
+            // Initialize battle UI
+            var battleUIObj = new GameObject("BattleUI");
+            battleUI = battleUIObj.AddComponent<CardBattleUI>();
+            battleUI.Initialize(battleSystem, player);
+        }
+        
+        void CreateTestUI()
+        {
+            var canvas = UIHelper.GetCanvas();
+            
+            // Main game panel
+            gamePlayPanel = UIHelper.CreatePanel(canvas, "GamePlayPanel");
+            var rect = gamePlayPanel.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            
+            var bg = gamePlayPanel.GetComponent<Image>();
+            bg.color = new Color(0.1f, 0.1f, 0.1f, 1f);
+            
+            // Player info display
+            playerInfoText = UIHelper.CreateText(gamePlayPanel.transform, "PlayerInfo", 
+                                                "플레이어 정보", 14,
+                                                new Vector2(0.5f, 0.9f), Color.white);
+            playerInfoText.alignment = TextAnchor.MiddleCenter;
+            
+            // Story text area
+            storyText = UIHelper.CreateText(gamePlayPanel.transform, "StoryText",
+                                          "게임이 시작되었습니다.", 16,
+                                          new Vector2(0.5f, 0.6f), Color.white);
+            storyText.alignment = TextAnchor.MiddleCenter;
+            
+            // Test buttons
+            CreateTestButtons();
+            
+            UpdateDisplay();
+        }
+        
+        void CreateTestButtons()
+        {
+            // Test combat button
+            var testCombatBtn = UIHelper.CreateButton(gamePlayPanel.transform, "TestCombat",
+                                                     "테스트 전투 시작", 
+                                                     new Vector2(0.3f, 0.3f), () =>
+            {
+                StartTestCombat();
+            });
+            
+            var btnRect = testCombatBtn.GetComponent<RectTransform>();
+            btnRect.sizeDelta = new Vector2(200, 50);
+            
+            // Test story button
+            var testStoryBtn = UIHelper.CreateButton(gamePlayPanel.transform, "TestStory",
+                                                    "스토리 진행",
+                                                    new Vector2(0.7f, 0.3f), () =>
+            {
+                ProgressStory();
+            });
+            
+            var storyRect = testStoryBtn.GetComponent<RectTransform>();
+            storyRect.sizeDelta = new Vector2(200, 50);
+            
+            // Heal button
+            var healBtn = UIHelper.CreateButton(gamePlayPanel.transform, "Heal",
+                                              "체력 회복",
+                                              new Vector2(0.5f, 0.2f), () =>
+            {
+                player.HP = 20 + (player.CON / 3);
+                player.MP = 10 + (player.MNT / 3);
+                UpdateDisplay();
+                Debug.Log("체력과 마나가 회복되었습니다.");
+            });
+            
+            var healRect = healBtn.GetComponent<RectTransform>();
+            healRect.sizeDelta = new Vector2(150, 40);
+        }
+        
+        void StartTestCombat()
+        {
+            // Create test monster
+            var testMonster = new Monster
+            {
+                id = "goblin_001",
+                name = "고블린",
+                hp = 30,
+                currentHP = 30,
+                cp = 5,
+                atk = 8,
+                def = 2,
+                talkReqDiv = 15,
+                drops = new List<ItemDrop>
+                {
+                    new ItemDrop { itemId = "gold", chance = 1f, amount = 10 }
+                }
+            };
+            
+            // Hide game panel and start combat
+            gamePlayPanel.SetActive(false);
+            battleUI.StartCombat(testMonster);
+        }
+        
+        void ProgressStory()
+        {
+            var nextStory = storyEngine.GetNextStory();
+            if (nextStory != null)
+            {
+                storyText.text = $"[{nextStory.type}] 스토리 ID: {nextStory.id}\n진행도: {player.progress}";
+                player.progress += nextStory.progressGain;
+                UpdateDisplay();
+            }
+            else
+            {
+                storyText.text = "스토리가 없습니다.";
+            }
+        }
+        
+        public void UpdateDisplay()
+        {
+            if (playerInfoText != null)
+            {
+                int maxHP = 20 + (player.CON / 3);
+                int maxMP = 10 + (player.MNT / 3);
+                
+                playerInfoText.text = $"Lv.{player.level} {player.name}\n" +
+                                    $"HP: {player.HP}/{maxHP} | MP: {player.MP}/{maxMP}\n" +
+                                    $"골드: {player.gold} | 명성: {player.fame} | 악명: {player.infamy}\n" +
+                                    $"진행도: {player.progress}/150";
+            }
+        }
+        
+        void Update()
+        {
+            // Debug keys
+            if (Input.GetKeyDown(KeyCode.F1))
+            {
+                StartTestCombat();
+            }
+            
+            if (Input.GetKeyDown(KeyCode.F2))
+            {
+                ProgressStory();
+            }
+            
+            if (Input.GetKeyDown(KeyCode.F5))
+            {
+                // Force refresh
+                UpdateDisplay();
+                Debug.Log("Display refreshed");
+            }
+        }
+    }
+}

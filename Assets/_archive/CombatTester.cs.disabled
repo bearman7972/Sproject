@@ -1,0 +1,67 @@
+// Version: v133
+using UnityEngine;
+
+namespace Sproject
+{
+    public class CombatTester : MonoBehaviour
+    {
+        void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.F3))
+            {
+                Debug.Log("[CombatTester] F3 pressed - Starting DeckCombat");
+                StartDeckCombat();
+            }
+        }
+        
+        void StartDeckCombat()
+        {
+            var game = GetComponent<Game>();
+            if (game == null)
+            {
+                Debug.LogError("[CombatTester] No Game component found!");
+                return;
+            }
+            
+            // Create test monster
+            var monster = new Monster
+            {
+                id = "goblin_test",
+                name = "테스트 고블린",
+                cp = 10,
+                hp = 30,
+                currentHP = 30,
+                attack = 5,
+                defense = 2,
+                attackSpeed = 1.0f,
+                talkRequireDIV = 5,
+                exp = 50,
+                gold = 30
+            };
+            
+            Debug.Log($"[CombatTester] Created monster: {monster.name}");
+            
+            // Initialize DeckCombatSystem if needed
+            if (game.deckCombatSystem == null)
+            {
+                Debug.Log("[CombatTester] Creating DeckCombatSystem");
+                game.deckCombatSystem = new DeckCombatSystem(game.player, game.inventorySystem);
+            }
+            
+            // Get or create DeckCombatUI
+            var deckUI = GetComponent<DeckCombatUI>();
+            if (deckUI == null)
+            {
+                Debug.Log("[CombatTester] Adding DeckCombatUI component");
+                deckUI = gameObject.AddComponent<DeckCombatUI>();
+            }
+            
+            // Start combat
+            Debug.Log("[CombatTester] Starting combat...");
+            game.deckCombatSystem.StartCombat(monster, null);
+            deckUI.InitializeCombat(game.deckCombatSystem);
+            
+            Debug.Log("[CombatTester] Combat started successfully!");
+        }
+    }
+}

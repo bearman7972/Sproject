@@ -1,0 +1,188 @@
+[
+  {
+    "id": "test_combat_01",
+    "type": "Short",
+    "appearance": 100,
+    "progressGain": 2,
+    "text": "🎯 [테스트 전투 시나리오]\n\n약한 고블린이 나타났습니다!\n전투를 테스트해보세요.",
+    "conditions": [],
+    "choices": [
+      {
+        "id": "fight_goblin",
+        "text": "⚔️ 고블린과 전투",
+        "stat": "",
+        "basePoint": 0,
+        "successRewards": [],
+        "failPenalties": []
+      },
+      {
+        "id": "run_away",
+        "text": "🏃 도망치기",
+        "stat": "DEX",
+        "basePoint": 30,
+        "successRewards": [],
+        "failPenalties": [{"type": "hp", "value": -2}]
+      }
+    ]
+  },
+  {
+    "id": "test_merchant_01",
+    "type": "Short",
+    "appearance": 100,
+    "progressGain": 1,
+    "text": "🏪 [테스트 상점]\n\n친절한 상인이 나타났습니다!\n\"좋은 물건들이 많아요!\"",
+    "conditions": [],
+    "choices": [
+      {
+        "id": "open_shop",
+        "text": "🛒 상점 열기",
+        "stat": "",
+        "basePoint": 0,
+        "successRewards": [],
+        "failPenalties": []
+      },
+      {
+        "id": "leave",
+        "text": "👋 떠나기",
+        "stat": "",
+        "basePoint": 0,
+        "successRewards": [],
+        "failPenalties": []
+      }
+    ]
+  },
+  {
+    "id": "test_stats_01",
+    "type": "Short",
+    "appearance": 100,
+    "progressGain": 3,
+    "text": "💪 [스탯 테스트]\n\n무거운 바위가 길을 막고 있습니다.\n다양한 방법으로 해결할 수 있습니다.",
+    "conditions": [],
+    "choices": [
+      {
+        "id": "push_rock",
+        "text": "💪 바위 밀기 (STR)",
+        "stat": "STR",
+        "basePoint": 20,
+        "successRewards": [{"type": "exp", "value": 20}],
+        "failPenalties": [{"type": "hp", "value": -3}]
+      },
+      {
+        "id": "climb_over",
+        "text": "🏃 바위 넘기 (DEX)",
+        "stat": "DEX",
+        "basePoint": 20,
+        "successRewards": [{"type": "exp", "value": 20}],
+        "failPenalties": [{"type": "hp", "value": -2}]
+      },
+      {
+        "id": "find_path",
+        "text": "🧠 우회로 찾기 (INT)",
+        "stat": "INT",
+        "basePoint": 20,
+        "successRewards": [{"type": "exp", "value": 25}],
+        "failPenalties": [{"type": "mp", "value": -2}]
+      },
+      {
+        "id": "pray",
+        "text": "✨ 정령에게 기도 (DIV)",
+        "stat": "DIV",
+        "basePoint": 20,
+        "successRewards": [{"type": "mp", "value": 3}],
+        "failPenalties": [{"type": "mp", "value": -3}]
+      }
+    ]
+  },
+  {
+    "id": "test_reward_01",
+    "type": "Short",
+    "appearance": 100,
+    "progressGain": 5,
+    "text": "🎁 [보상 테스트]\n\n보물 상자를 발견했습니다!\n조심스럽게 열어봅니다...",
+    "conditions": [],
+    "choices": [
+      {
+        "id": "open_chest",
+        "text": "📦 상자 열기",
+        "stat": "",
+        "basePoint": 0,
+        "successRewards": [
+          {"type": "gold", "value": 100},
+          {"type": "exp", "value": 50},
+          {"type": "fame", "value": 5}
+        ],
+        "failPenalties": []
+      },
+      {
+        "id": "check_trap",
+        "text": "🔍 함정 확인 (INT)",
+        "stat": "INT",
+        "basePoint": 10,
+        "successRewards": [
+          {"type": "gold", "value": 200},
+          {"type": "exp", "value": 100}
+        ],
+        "failPenalties": [
+          {"type": "hp", "value": -5},
+          {"type": "infamy", "value": 3}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "test_quick_level_01",
+    "type": "Short",
+    "appearance": 100,
+    "progressGain": 10,
+    "text": "⚡ [빠른 레벨업]\n\n신비한 에너지가 당신을 감쌉니다!\n엄청난 경험치를 얻을 기회입니다.",
+    "conditions": [],
+    "choices": [
+      {
+        "id": "absorb_energy",
+        "text": "✨ 에너지 흡수",
+        "stat": "",
+        "basePoint": 0,
+        "successRewards": [
+          {"type": "exp", "value": 500},
+          {"type": "hp", "value": 10},
+          {"type": "mp", "value": 10}
+        ],
+        "failPenalties": []
+      },
+      {
+        "id": "reject_energy",
+        "text": "🚫 거부하기",
+        "stat": "",
+        "basePoint": 0,
+        "successRewards": [{"type": "fame", "value": 10}],
+        "failPenalties": []
+      }
+    ]
+  },
+  {
+    "id": "test_ending_trigger_01",
+    "type": "Short",
+    "appearance": 100,
+    "progressGain": 50,
+    "text": "🏁 [엔딩 테스트]\n\n마지막 관문에 도착했습니다.\n진행도를 크게 올려 엔딩을 볼 수 있습니다.",
+    "conditions": [],
+    "choices": [
+      {
+        "id": "rush_ending",
+        "text": "🏃 빠른 엔딩 (진행도 +100)",
+        "stat": "",
+        "basePoint": 0,
+        "successRewards": [{"type": "progress", "value": 100}],
+        "failPenalties": []
+      },
+      {
+        "id": "normal_progress",
+        "text": "🚶 천천히 진행",
+        "stat": "",
+        "basePoint": 0,
+        "successRewards": [{"type": "exp", "value": 30}],
+        "failPenalties": []
+      }
+    ]
+  }
+]

@@ -1,0 +1,126 @@
+[
+  {
+    "id": "dungeon_entrance",
+    "text": "어두운 던전 입구 앞에 섰습니다. 안에서 차가운 바람이 불어옵니다.",
+    "type": 0,
+    "progressGain": 3,
+    "conditions": [{"type": "progress", "minValue": 30}],
+    "choices": [
+      {
+        "text": "횃불을 들고 들어간다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 20}],
+        "failPenalties": []
+      },
+      {
+        "text": "마법 빛을 만들어 들어간다",
+        "stat": "INT",
+        "baseChance": 60,
+        "successRewards": [{"type": "exp", "value": 30}, {"type": "mp", "value": -2}],
+        "failPenalties": [{"type": "mp", "value": -5}]
+      },
+      {
+        "text": "돌아간다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [],
+        "failPenalties": [{"type": "fame", "value": -3}]
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "dungeon_treasure_room",
+    "text": "보물이 가득한 방을 발견했습니다! 하지만 수상한 기운이 느껴집니다.",
+    "type": 0,
+    "progressGain": 4,
+    "conditions": [{"type": "progress", "minValue": 40}],
+    "choices": [
+      {
+        "text": "보물을 가져간다",
+        "stat": "DEX",
+        "baseChance": 40,
+        "successRewards": [{"type": "gold", "value": 200}],
+        "failPenalties": [{"type": "hp", "value": -15}, {"type": "infamy", "value": 5}]
+      },
+      {
+        "text": "함정을 먼저 해제한다",
+        "stat": "INT",
+        "baseChance": 55,
+        "successRewards": [{"type": "gold", "value": 100}, {"type": "exp", "value": 40}],
+        "failPenalties": [{"type": "hp", "value": -8}]
+      },
+      {
+        "text": "일부만 가져간다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "gold", "value": 50}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "dungeon_skeleton_army",
+    "text": "해골 전사들이 일제히 일어섭니다! 붉은 눈이 당신을 향합니다.",
+    "type": 0,
+    "progressGain": 5,
+    "conditions": [{"type": "progress", "minValue": 50}],
+    "choices": [
+      {
+        "text": "전투를 시작한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [],
+        "failPenalties": []
+      },
+      {
+        "text": "성수를 뿌린다",
+        "stat": "DIV",
+        "baseChance": 70,
+        "successRewards": [{"type": "exp", "value": 60}, {"type": "fame", "value": 10}],
+        "failPenalties": [{"type": "mp", "value": -10}]
+      },
+      {
+        "text": "몰래 지나간다",
+        "stat": "DEX",
+        "baseChance": 35,
+        "successRewards": [{"type": "exp", "value": 30}],
+        "failPenalties": [{"type": "hp", "value": -20}]
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "dungeon_cursed_altar",
+    "text": "저주받은 제단을 발견했습니다. 검은 오라가 맴돌고 있습니다.",
+    "type": 0,
+    "progressGain": 4,
+    "conditions": [{"type": "progress", "minValue": 45}],
+    "choices": [
+      {
+        "text": "제단을 정화한다",
+        "stat": "DIV",
+        "baseChance": 50,
+        "successRewards": [{"type": "fame", "value": 20}, {"type": "mp", "value": 10}],
+        "failPenalties": [{"type": "hp", "value": -10}, {"type": "mp", "value": -10}]
+      },
+      {
+        "text": "저주의 힘을 흡수한다",
+        "stat": "MNT",
+        "baseChance": 40,
+        "successRewards": [{"type": "skill", "key": "dark_magic", "value": 1}, {"type": "infamy", "value": 15}],
+        "failPenalties": [{"type": "hp", "value": -20}]
+      },
+      {
+        "text": "파괴한다",
+        "stat": "STR",
+        "baseChance": 60,
+        "successRewards": [{"type": "exp", "value": 35}],
+        "failPenalties": [{"type": "hp", "value": -12}]
+      }
+    ],
+    "rewards": []
+  }
+]

@@ -1,0 +1,309 @@
+// Version: v208 - 전투 초기화 단일화
+using UnityEngine;
+using System.Collections;
+using System.Collections.Generic;
+
+namespace Sproject
+{
+    public class UnifiedCombatInitializer : MonoBehaviour
+    {
+        private static UnifiedCombatInitializer instance;
+        public static UnifiedCombatInitializer Instance
+        {
+            get
+            {
+                if (instance == null)
+                {
+                    var gameRoot = GameObject.Find("GameRoot");
+                    if (gameRoot == null)
+                    {
+                        gameRoot = new GameObject("GameRoot");
+                    }
+                    instance = gameRoot.GetComponent<UnifiedCombatInitializer>();
+                    if (instance == null)
+                        instance = gameRoot.AddComponent<UnifiedCombatInitializer>();
+                }
+                return instance;
+            }
+        }
+        
+        [Header("전투 초기화 상태")]
+        public bool isInitializing = false;
+        public bool isInitialized = false;
+        
+        private void Awake()
+        {
+            if (instance != null && instance != this)
+            {
+                Destroy(this);
+                return;
+            }
+            instance = this;
+        }
+        
+        /// <summary>
+        /// 전투 시작 - 단일 진입점
+        /// </summary>
+        public void StartCombat(MonsterConfig monster = null)
+        {
+            if (isInitializing || isInitialized)
+            {
+                Debug.LogWarning("[v208] Combat already initializing/initialized");
+                return;
+            }
+            
+            StartCoroutine(InitializeCombatSequence(monster));
+        }
+        
+        private IEnumerator InitializeCombatSequence(MonsterConfig monster)
+        {
+            isInitializing = true;
+            Debug.Log("[v208] === 전투 초기화 시작 ===");
+            
+            // 1. IntroPanel 비활성화
+            var introPanel = GameObject.Find("IntroPanel");
+            if (introPanel != null)
+            {
+                introPanel.SetActive(false);
+                Debug.Log("[v208] Step 1: IntroPanel 비활성화");
+            }
+            
+            var combatIntroObj = GameObject.Find("CombatIntro");
+            if (combatIntroObj != null)
+            {
+                combatIntroObj.SetActive(false);
+                Debug.Log("[v208] Step 1: CombatIntro 비활성화");
+            }
+            
+            yield return null;
+            
+            // 2. DragLayer 확인 및 정리
+            var dragLayer = DragLayerManager.Instance;
+            if (dragLayer != null)
+            {
+                dragLayer.ClearDragLayer();
+                Debug.Log("[v208] Step 2: DragLayer 정리 완료");
+            }
+            
+            // 3. 전투 UI 활성화
+            var combatPanel = GameObject.Find("CombatPanel");
+            if (combatPanel == null)
+            {
+                // 프리팹에서 로드
+                var prefab = Resources.Load<GameObject>("Prefabs/UI/Combat/CombatPanel");
+                if (prefab != null)
+                {
+                    var canvas = GameObject.Find("Canvas");
+                    combatPanel = Instantiate(prefab, canvas.transform);
+                    combatPanel.name = "CombatPanel";
+                }
+            }
+            
+            if (combatPanel != null)
+            {
+                combatPanel.SetActive(true);
+                Debug.Log("[v208] Step 3: CombatPanel 활성화");
+            }
+            
+            yield return null;
+            
+            // 4. 몬스터 설정
+            if (monster == null)
+            {
+                // 테스트 몬스터 생성
+                monster = ScriptableObject.CreateInstance<MonsterConfig>();
+                monster.monsterName = "테스트 고블린";
+                monster.maxHP = 50;
+                monster.attack = 5;
+                monster.defense = 2;
+            }
+            
+            var monsterDisplay = GameObject.Find("MonsterDisplay");
+            if (monsterDisplay != null)
+            {
+                var monsterView = monsterDisplay.GetComponent<MonsterView>();
+                if (monsterView == null)
+                    monsterView = monsterDisplay.AddComponent<MonsterView>();
+                // monsterView.SetMonster(monster);
+                Debug.Log($"[v208] Step 4: 몬스터 설정 - {monster.monsterName}");
+            }
+            
+            // 5. 플레이어 HP/MP 초기화
+            var playerHP = GameObject.Find("PlayerHPBar");
+            var playerMP = GameObject.Find("PlayerMPBar");
+            if (playerHP != null)
+            {
+                // TODO: 실제 플레이어 데이터 연동
+                Debug.Log("[v208] Step 5: 플레이어 HP/MP 초기화");
+            }
+            
+            // 6. 카드 슬롯 생성
+            CreateCardSlots();
+            
+            // 7. 손패 초기화
+            var handManager = GameObject.Find("HandArea");
+            if (handManager == null)
+            {
+                var prefab = Resources.Load<GameObject>("Prefabs/UI/Combat/HandArea");
+                if (prefab != null)
+                {
+                    handManager = Instantiate(prefab, combatPanel.transform);
+                    handManager.name = "HandArea";
+                }
+            }
+            
+            if (handManager != null)
+            {
+                // LayoutGroup 비활성화 (수동 배치)
+                var layoutGroup = handManager.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+                if (layoutGroup != null)
+                    layoutGroup.enabled = false;
+                    
+                Debug.Log("[v208] Step 7: 손패 영역 준비");
+            }
+            
+            // 8. 초기 카드 드로우
+            yield return new WaitForSeconds(0.5f);
+            DrawInitialCards();
+            
+            // 9. 전투 상태머신 시작
+            var stateMachine = GetComponent<CombatStateMachine>();
+            if (stateMachine == null)
+                stateMachine = gameObject.AddComponent<CombatStateMachine>();
+            
+            // Ready → Opening 전환
+            stateMachine.enabled = true;
+            Debug.Log("[v208] Step 9: 전투 상태머신 시작");
+            
+            // 10. Opening 연출 (2초)
+            var combatIntro = combatIntroObj?.GetComponent<CombatIntro>();
+            if (combatIntro != null)
+            {
+                combatIntroObj.SetActive(true);
+                combatIntro.PlayIntro(() => {
+                    Debug.Log("[v208] Step 10: Opening 연출 완료");
+                    combatIntroObj.SetActive(false);
+                });
+                yield return new WaitForSeconds(2f);
+            }
+            else
+            {
+                Debug.Log("[v208] Step 10: Opening 연출 스킵");
+            }
+            
+            // 11. 레이캐스트 차단 문제 해결 (v209)
+            RaycastBlockerFix.Instance.FixAllBlockers();
+            Debug.Log("[v209] Step 11: 레이캐스트 차단 해결 완료");
+            
+            // 완료
+            isInitializing = false;
+            isInitialized = true;
+            
+            Debug.Log("[v208] === 전투 초기화 완료 ===");
+            Debug.Log("[v208] 자동 평타 시작, 카드 드래그 가능");
+        }
+        
+        private void CreateCardSlots()
+        {
+            var slotsContainer = GameObject.Find("CardSlotsContainer");
+            if (slotsContainer == null)
+            {
+                var combatPanel = GameObject.Find("CombatPanel");
+                if (combatPanel != null)
+                {
+                    slotsContainer = new GameObject("CardSlotsContainer");
+                    slotsContainer.transform.SetParent(combatPanel.transform);
+                    var rect = slotsContainer.AddComponent<RectTransform>();
+                    rect.anchorMin = new Vector2(0.3f, 0.4f);
+                    rect.anchorMax = new Vector2(0.7f, 0.6f);
+                    rect.offsetMin = Vector2.zero;
+                    rect.offsetMax = Vector2.zero;
+                }
+            }
+            
+            // 3개 슬롯 생성
+            for (int i = 0; i < 3; i++)
+            {
+                var slotName = $"CardSlot{i}";
+                var slot = GameObject.Find(slotName);
+                if (slot == null && slotsContainer != null)
+                {
+                    slot = new GameObject(slotName);
+                    slot.transform.SetParent(slotsContainer.transform);
+                    
+                    var rect = slot.AddComponent<RectTransform>();
+                    rect.sizeDelta = new Vector2(120, 160);
+                    
+                    // 가로 배치
+                    float xPos = -150 + (i * 150);
+                    rect.anchoredPosition = new Vector2(xPos, 0);
+                    
+                    var image = slot.AddComponent<UnityEngine.UI.Image>();
+                    image.color = new Color(0.4f, 0.4f, 0.5f, 0.6f);
+                    
+                    var cardSlot = slot.AddComponent<CardSlot>();
+                    cardSlot.slotIndex = i;
+                    
+                    Debug.Log($"[v208] Step 6: {slotName} 생성");
+                }
+            }
+        }
+        
+        private void DrawInitialCards()
+        {
+            // 테스트 카드 3장 생성
+            var handArea = GameObject.Find("HandArea");
+            if (handArea == null) return;
+            
+            var cardPrefab = Resources.Load<GameObject>("Prefabs/UI/Combat/CardView");
+            if (cardPrefab == null)
+            {
+                Debug.LogWarning("[v208] CardView 프리팹 없음");
+                return;
+            }
+            
+            for (int i = 0; i < 3; i++)
+            {
+                var card = Instantiate(cardPrefab, handArea.transform);
+                card.name = $"Card_{i}";
+                
+                // 수동 배치
+                var rect = card.GetComponent<RectTransform>();
+                if (rect != null)
+                {
+                    float xPos = -200 + (i * 150);
+                    rect.anchoredPosition = new Vector2(xPos, 0);
+                }
+                
+                // 드래그 핸들러 설정
+                var dragHandler = card.GetComponent<CardDragHandler>();
+                if (dragHandler == null)
+                    dragHandler = card.AddComponent<CardDragHandler>();
+                
+                dragHandler.handIndex = i;
+                
+                Debug.Log($"[v208] Step 8: 카드 {i} 드로우");
+            }
+        }
+        
+        /// <summary>
+        /// 전투 종료
+        /// </summary>
+        public void EndCombat()
+        {
+            isInitialized = false;
+            
+            // 전투 UI 비활성화
+            var combatPanel = GameObject.Find("CombatPanel");
+            if (combatPanel != null)
+                combatPanel.SetActive(false);
+            
+            // DragLayer 정리
+            var dragLayer = DragLayerManager.Instance;
+            if (dragLayer != null)
+                dragLayer.ClearDragLayer();
+            
+            Debug.Log("[v208] 전투 종료");
+        }
+    }
+}

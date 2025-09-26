@@ -1,0 +1,78 @@
+// Version: v83 - Data Classes
+using UnityEngine;
+using System.Collections.Generic;
+
+namespace Sproject.Data
+{
+    // Enums
+    public enum StoryType { Short, Sub, Main }
+    public enum ItemType { Weapon, Armor, Accessory, Consumable, Quest }
+    public enum SkillType { Positive, Negative, Combat }
+    public enum CardRarity { Common, Rare, Epic, Legendary }
+    public enum EndingType { Main, Sub, Death }
+    
+    // Item Data
+    [System.Serializable]
+    [CreateAssetMenu(fileName = "Item_", menuName = "Sproject/Item Data")]
+    public class ItemData : ScriptableObject
+    {
+        public string itemId = "item_";
+        public string itemName = "New Item";
+        public ItemType itemType = ItemType.Weapon;
+        public int power = 10;
+        public int price = 100;
+        public string description = "";
+        public Sprite icon;
+        
+        [Header("Stats Bonus")]
+        public int hpBonus = 0;
+        public int mpBonus = 0;
+        public int strBonus = 0;
+        public int dexBonus = 0;
+        public int intBonus = 0;
+        public int divBonus = 0;
+    }
+    
+    // Skill Data
+    [System.Serializable]
+    [CreateAssetMenu(fileName = "Skill_", menuName = "Sproject/Skill Data")]
+    public class SkillData : ScriptableObject
+    {
+        public string skillId = "skill_";
+        public string skillName = "New Skill";
+        public SkillType skillType = SkillType.Positive;
+        public int level = 1;
+        public string description = "";
+        public Sprite icon;
+        
+        [Header("Effects")]
+        public int damageAmount = 0;
+        public int healAmount = 0;
+        public float critBonus = 0;
+        public float evasionBonus = 0;
+    }
+    
+    // Ending Data
+    [System.Serializable]
+    [CreateAssetMenu(fileName = "Ending_", menuName = "Sproject/Ending Data")]
+    public class EndingData : ScriptableObject
+    {
+        public string endingId = "ending_";
+        public string endingName = "New Ending";
+        public EndingType endingType = EndingType.Main;
+        
+        [TextArea(10, 20)]
+        public string epilogueText = "";
+        
+        [Header("Conditions")]
+        public int requiredProgress = 0;
+        public int requiredLevel = 0;
+        public int requiredFame = 0;
+        public int requiredInfamy = 0;
+        public List<string> requiredItems = new List<string>();
+        public List<string> requiredSkills = new List<string>();
+        
+        [Header("Score Bonus")]
+        public int scoreBonus = 100;
+    }
+}

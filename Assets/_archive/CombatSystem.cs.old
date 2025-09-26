@@ -1,0 +1,436 @@
+// Version: v29 - CP-based Auto Combat System
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Sproject
+{
+    public class CombatSystem
+    {
+        // 기본 정보
+        private PlayerState player;
+        private Monster currentMonster;
+        
+        // 전투 상태
+        private bool isInCombat = false;
+        private bool combatPaused = false;
+        private float combatTime = 0f;
+        
+        // HP
+        private int playerMaxHP;
+        private int playerCurrentHP;
+        private int monsterMaxHP;
+        private int monsterCurrentHP;
+        
+        // CP (전투력)
+        private int playerCP;
+        private int monsterCP;
+        private float winProbability; // 승률
+        
+        // 전투 스탯 (비가시)
+        private float playerATK;
+        private float playerDEF;
+        private float playerACC;
+        private float playerEVA;
+        private float playerCRIT;
+        private float playerASPD;
+        
+        private float monsterATK;
+        private float monsterDEF;
+        private float monsterACC;
+        private float monsterEVA;
+        private float monsterCRIT;
+        private float monsterASPD;
+        
+        // 공격 타이머
+        private float playerAttackTimer = 0f;
+        private float monsterAttackTimer = 0f;
+        
+        // 전투 결과
+        private int totalDamageDealt = 0;
+        private int totalDamageTaken = 0;
+        private int hitCount = 0;
+        private int critCount = 0;
+        
+        // 이벤트
+        public delegate void CombatLog(string message, Color color);
+        public event CombatLog OnLogUpdate;
+        
+        public delegate void CombatUIUpdate();
+        public event CombatUIUpdate OnUIUpdate;
+        
+        public delegate void CombatEnd(bool victory, int expGain, int goldGain, List<string> drops);
+        public event CombatEnd OnCombatEnd;
+        
+        // Properties
+        public bool IsInCombat => isInCombat;
+        public Monster CurrentMonster => currentMonster;
+        public int PlayerHP => playerCurrentHP;
+        public int PlayerMaxHP => playerMaxHP;
+        public int MonsterHP => monsterCurrentHP;
+        public int MonsterMaxHP => monsterMaxHP;
+        public int PlayerCP => playerCP;
+        public int MonsterCP => monsterCP;
+        public float WinProbability => winProbability;
+        public float CombatTime => combatTime;
+        
+        public CombatSystem(PlayerState playerState)
+        {
+            player = playerState;
+        }
+        
+        public void StartCombat(Monster monster)
+        {
+            currentMonster = monster;
+            isInCombat = true;
+            combatPaused = false;
+            combatTime = 0f;
+            
+            // HP 설정
+            playerMaxHP = 20 + (player.CON / 3);
+            playerCurrentHP = player.HP;
+            monsterMaxHP = monster.hp;
+            monsterCurrentHP = monster.hp;
+            
+            // CP 계산
+            CalculateCombatPower();
+            
+            // 전투 스탯 계산
+            CalculateCombatStats();
+            
+            // 타이머 초기화
+            playerAttackTimer = 0f;
+            monsterAttackTimer = 0f;
+            
+            // 결과 초기화
+            totalDamageDealt = 0;
+            totalDamageTaken = 0;
+            hitCount = 0;
+            critCount = 0;
+            
+            OnLogUpdate?.Invoke($"=== {monster.name}과(와) 전투 시작! ===", Color.yellow);
+            OnLogUpdate?.Invoke($"승률: {(winProbability * 100f):F1}% (플레이어 CP: {playerCP} vs 몬스터 CP: {monsterCP})", Color.white);
+            OnUIUpdate?.Invoke();
+        }
+        
+        void CalculateCombatPower()
+        {
+            // 플레이어 CP = 레벨 + 스탯 + 장비 보너스
+            playerCP = player.level * 10;
+            playerCP += player.STR + player.DEX + player.INT + player.DIV;
+            playerCP += player.CON / 2 + player.MNT / 2;
+            
+            // 장비 보너스
+            if (!string.IsNullOrEmpty(player.equips?.weapon))
+                playerCP += 20;
+            if (!string.IsNullOrEmpty(player.equips?.clothes))
+                playerCP += 15;
+            if (!string.IsNullOrEmpty(player.equips?.accessory))
+                playerCP += 10;
+            if (!string.IsNullOrEmpty(player.equips?.amulet))
+                playerCP += 10;
+            
+            // 몬스터 CP는 데이터에서 직접 사용
+            monsterCP = currentMonster.cp;
+            
+            // 승률 계산: Player CP / (Player CP + Monster CP)
+            winProbability = (float)playerCP / (playerCP + monsterCP);
+            winProbability = Mathf.Clamp(winProbability, 0.05f, 0.95f); // 5%~95% 제한
+        }
+        
+        void CalculateCombatStats()
+        {
+            // 플레이어 전투 스탯
+            playerATK = 5 + player.STR / 2f;
+            playerDEF = 2 + player.CON / 3f;
+            playerACC = 0.5f + player.DEX / 100f;
+            playerEVA = 0.1f + player.DEX / 200f;
+            playerCRIT = 0.05f + player.INT / 500f;
+            playerASPD = 1.0f + player.DEX / 50f; // 초당 공격 횟수
+            
+            // 성격 보정
+            if (player.personality == "대범")
+            {
+                playerATK *= 1.1f;
+                playerDEF *= 0.9f;
+            }
+            else if (player.personality == "소심")
+            {
+                playerEVA *= 1.1f;
+                playerATK *= 0.95f;
+            }
+            
+            // 상한 적용
+            playerACC = Mathf.Min(playerACC, 0.988f);
+            playerEVA = Mathf.Min(playerEVA, 0.5f);
+            playerCRIT = Mathf.Min(playerCRIT, 0.5f);
+            
+            // 몬스터 전투 스탯 (CP 기반)
+            monsterATK = monsterCP / 10f;
+            monsterDEF = monsterCP / 15f;
+            monsterACC = 0.5f + monsterCP / 500f;
+            monsterEVA = 0.1f + monsterCP / 1000f;
+            monsterCRIT = 0.05f + monsterCP / 2000f;
+            monsterASPD = 0.8f + monsterCP / 200f;
+            
+            // 몬스터 상한
+            monsterACC = Mathf.Min(monsterACC, 0.9f);
+            monsterEVA = Mathf.Min(monsterEVA, 0.4f);
+            monsterCRIT = Mathf.Min(monsterCRIT, 0.3f);
+        }
+        
+        public void UpdateCombat(float deltaTime)
+        {
+            if (!isInCombat || combatPaused) return;
+            
+            combatTime += deltaTime;
+            
+            // 플레이어 공격 타이머
+            playerAttackTimer += deltaTime;
+            if (playerAttackTimer >= 1f / playerASPD)
+            {
+                PlayerAttack();
+                playerAttackTimer = 0f;
+            }
+            
+            // 몬스터 공격 타이머
+            monsterAttackTimer += deltaTime;
+            if (monsterAttackTimer >= 1f / monsterASPD)
+            {
+                MonsterAttack();
+                monsterAttackTimer = 0f;
+            }
+            
+            // 전투 종료 체크
+            if (playerCurrentHP <= 0 || monsterCurrentHP <= 0)
+            {
+                EndCombat();
+            }
+            
+            OnUIUpdate?.Invoke();
+        }
+        
+        void PlayerAttack()
+        {
+            // 명중 판정
+            float hitChance = playerACC - monsterEVA;
+            if (Random.value > hitChance)
+            {
+                OnLogUpdate?.Invoke("플레이어 공격 빗나감!", Color.gray);
+                return;
+            }
+            
+            // 데미지 계산
+            float damage = playerATK - monsterDEF / 2f;
+            damage = Mathf.Max(1, damage);
+            
+            // 치명타 판정
+            bool isCrit = Random.value < playerCRIT;
+            if (isCrit)
+            {
+                damage *= 2f;
+                critCount++;
+                OnLogUpdate?.Invoke($"💥 치명타! {Mathf.RoundToInt(damage)} 피해!", Color.yellow);
+            }
+            else
+            {
+                OnLogUpdate?.Invoke($"⚔️ 플레이어 공격! {Mathf.RoundToInt(damage)} 피해", Color.cyan);
+            }
+            
+            int finalDamage = Mathf.RoundToInt(damage);
+            monsterCurrentHP -= finalDamage;
+            totalDamageDealt += finalDamage;
+            hitCount++;
+        }
+        
+        void MonsterAttack()
+        {
+            // 명중 판정
+            float hitChance = monsterACC - playerEVA;
+            if (Random.value > hitChance)
+            {
+                OnLogUpdate?.Invoke("몬스터 공격 회피!", Color.green);
+                return;
+            }
+            
+            // 데미지 계산
+            float damage = monsterATK - playerDEF / 2f;
+            damage = Mathf.Max(1, damage);
+            
+            // 치명타 판정
+            bool isCrit = Random.value < monsterCRIT;
+            if (isCrit)
+            {
+                damage *= 2f;
+                OnLogUpdate?.Invoke($"💔 몬스터 치명타! {Mathf.RoundToInt(damage)} 피해!", Color.red);
+            }
+            else
+            {
+                OnLogUpdate?.Invoke($"🗡️ 몬스터 공격! {Mathf.RoundToInt(damage)} 피해", Color.red);
+            }
+            
+            int finalDamage = Mathf.RoundToInt(damage);
+            playerCurrentHP -= finalDamage;
+            totalDamageTaken += finalDamage;
+        }
+        
+        // 빠른 전투 (즉시 결과)
+        public void QuickBattle()
+        {
+            if (!isInCombat) return;
+            
+            OnLogUpdate?.Invoke("\n=== 빠른 전투 결과 ===", Color.yellow);
+            
+            // 승률 기반 결과
+            bool victory = Random.value < winProbability;
+            
+            if (victory)
+            {
+                OnLogUpdate?.Invoke($"🎉 승리! (승률 {(winProbability * 100f):F1}%)", Color.green);
+                
+                // HP 손실 계산 (승률에 반비례)
+                float hpLossRatio = 1f - winProbability;
+                int hpLoss = Mathf.RoundToInt(playerMaxHP * hpLossRatio * Random.Range(0.5f, 1f));
+                playerCurrentHP = Mathf.Max(1, playerCurrentHP - hpLoss);
+                
+                OnLogUpdate?.Invoke($"HP 손실: {hpLoss} (남은 HP: {playerCurrentHP}/{playerMaxHP})", Color.white);
+            }
+            else
+            {
+                OnLogUpdate?.Invoke($"💀 패배... (승률 {(winProbability * 100f):F1}%)", Color.red);
+                playerCurrentHP = 1; // 패배 시 HP 1로
+            }
+            
+            // 전투 종료
+            EndCombat();
+        }
+        
+        // 대화 시도
+        public bool TryTalk()
+        {
+            if (!isInCombat) return false;
+            
+            combatPaused = true;
+            
+            OnLogUpdate?.Invoke($"\n대화 시도중... (요구 DIV: {currentMonster.talkRequireDIV})", Color.yellow);
+            
+            if (player.DIV >= currentMonster.talkRequireDIV)
+            {
+                OnLogUpdate?.Invoke("✨ 대화 성공! 전투를 회피했습니다.", Color.green);
+                
+                // 대화 보상 (전투 보상의 절반)
+                int expGain = currentMonster.exp / 2;
+                int goldGain = currentMonster.gold / 2;
+                
+                player.exp += expGain;
+                player.gold += goldGain;
+                player.fame += 2; // 명성 증가
+                
+                isInCombat = false;
+                OnCombatEnd?.Invoke(true, expGain, goldGain, new List<string>());
+                return true;
+            }
+            else
+            {
+                OnLogUpdate?.Invoke($"대화 실패! DIV 부족 ({player.DIV}/{currentMonster.talkRequireDIV})", Color.red);
+                combatPaused = false;
+                return false;
+            }
+        }
+        
+        // 도주 시도
+        public bool TryEscape()
+        {
+            if (!isInCombat) return false;
+            
+            combatPaused = true;
+            
+            // 도주 확률 = 0.3 + (플레이어CP - 몬스터CP) / 1000
+            float escapeChance = 0.3f + (playerCP - monsterCP) / 1000f;
+            escapeChance = Mathf.Clamp(escapeChance, 0.1f, 0.9f);
+            
+            OnLogUpdate?.Invoke($"\n도주 시도... (성공률: {(escapeChance * 100f):F1}%)", Color.yellow);
+            
+            if (Random.value < escapeChance)
+            {
+                OnLogUpdate?.Invoke("🏃 도주 성공!", Color.green);
+                player.infamy += 1; // 악명 증가
+                
+                isInCombat = false;
+                OnCombatEnd?.Invoke(false, 0, 0, new List<string>());
+                return true;
+            }
+            else
+            {
+                OnLogUpdate?.Invoke("도주 실패! 몬스터가 추가 공격!", Color.red);
+                
+                // 페널티 - 몬스터 즉시 공격
+                MonsterAttack();
+                combatPaused = false;
+                return false;
+            }
+        }
+        
+        void EndCombat()
+        {
+            isInCombat = false;
+            
+            bool victory = monsterCurrentHP <= 0;
+            
+            // 플레이어 HP 업데이트
+            player.HP = Mathf.Max(1, playerCurrentHP);
+            
+            // 보상 계산
+            int expGain = 0;
+            int goldGain = 0;
+            List<string> drops = new List<string>();
+            
+            if (victory)
+            {
+                expGain = currentMonster.exp;
+                goldGain = currentMonster.gold;
+                
+                // CP 차이에 따른 보너스
+                if (playerCP < monsterCP)
+                {
+                    float bonus = 1f + (monsterCP - playerCP) / 100f;
+                    expGain = Mathf.RoundToInt(expGain * bonus);
+                    goldGain = Mathf.RoundToInt(goldGain * bonus);
+                    OnLogUpdate?.Invoke($"약자의 승리! 보너스 {(bonus - 1) * 100:F0}%", Color.yellow);
+                }
+                
+                // 무피해 보너스
+                if (totalDamageTaken == 0)
+                {
+                    expGain = Mathf.RoundToInt(expGain * 1.5f);
+                    OnLogUpdate?.Invoke("완벽한 승리! EXP +50%", Color.yellow);
+                }
+                
+                player.exp += expGain;
+                player.gold += goldGain;
+                
+                // 드롭 처리
+                if (currentMonster.drops != null)
+                {
+                    foreach (var drop in currentMonster.drops)
+                    {
+                        if (Random.value < drop.chance)
+                        {
+                            drops.Add(drop.itemId);
+                            OnLogUpdate?.Invoke($"💎 아이템 획득: {drop.itemId}", Color.yellow);
+                        }
+                    }
+                }
+                
+                OnLogUpdate?.Invoke($"\n🎉 전투 승리!\nEXP +{expGain}, Gold +{goldGain}", Color.green);
+                OnLogUpdate?.Invoke($"전투 통계: {totalDamageDealt} 피해 / {totalDamageTaken} 받음 / {critCount} 치명타", Color.white);
+            }
+            else
+            {
+                OnLogUpdate?.Invoke($"\n💀 전투 패배...\nHP가 1로 설정됩니다.", Color.red);
+            }
+            
+            OnCombatEnd?.Invoke(victory, expGain, goldGain, drops);
+        }
+    }
+}

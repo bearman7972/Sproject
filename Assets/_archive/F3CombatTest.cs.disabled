@@ -1,0 +1,165 @@
+// Version: v208 - 전투 초기화 수정
+using UnityEngine;
+using UnityEngine.UI;
+using System.Collections;
+
+namespace Sproject
+{
+    public class F3CombatTest : MonoBehaviour
+    {
+        private CombatStateMachine stateMachine;
+        private CardCombatUI combatUI;
+        private bool isTestCombatActive = false;
+        
+        void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.F3))
+            {
+                Debug.Log("[F3Test] F3 pressed - starting combat test");
+                StartTestCombat();
+            }
+            
+            if (Input.GetKeyDown(KeyCode.F1))
+            {
+                Debug.Log("[F3Test] F1 - Testing raycast");
+                TestRaycast();
+            }
+            
+            if (Input.GetKeyDown(KeyCode.F4))
+            {
+                Debug.Log("[F3Test] F4 - Fixing raycast blockers");
+                FixAllRaycastBlockers();
+            }
+            
+            if (Input.GetKeyDown(KeyCode.F5))
+            {
+                Debug.Log("[F3Test] F5 - Resetting combat");
+                ResetCombat();
+            }
+        }
+        
+        void StartTestCombat()
+        {
+            // v208: UnifiedCombatInitializer 사용
+            Debug.Log("[v208] F3 pressed - using UnifiedCombatInitializer");
+            
+            // 이미 전투 중이면 리셋
+            if (isTestCombatActive)
+            {
+                Debug.Log("[v208] Combat already active, resetting first");
+                ResetCombat();
+                return;
+            }
+            
+            // 테스트 몬스터 생성
+            var testMonster = ScriptableObject.CreateInstance<MonsterConfig>();
+            testMonster.monsterName = "테스트 고블린";
+            testMonster.maxHP = 30;
+            testMonster.attack = 5;
+            testMonster.defense = 2;
+            
+            // UnifiedCombatInitializer로 전투 시작
+            var initializer = UnifiedCombatInitializer.Instance;
+            initializer.StartCombat(testMonster);
+            
+            // v209: 레이캐스트 차단 문제 해결
+            System.Collections.IEnumerator FixRaycastAfterDelay()
+            {
+                yield return new WaitForSeconds(3f);
+                RaycastBlockerFix.Instance.FixAllBlockers();
+                Debug.Log("[v209] Raycast blockers fixed after combat start");
+            }
+            StartCoroutine(FixRaycastAfterDelay());
+            
+            isTestCombatActive = true;
+            Debug.Log("[v208] Combat initialization started via UnifiedCombatInitializer");
+        }
+        
+        void ResetCombat()
+        {
+            Debug.Log("[v208] Resetting combat");
+            
+            // UnifiedCombatInitializer로 종료
+            var initializer = UnifiedCombatInitializer.Instance;
+            initializer.EndCombat();
+            
+            isTestCombatActive = false;
+        }
+        
+        void TestRaycast()
+        {
+            var eventData = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current)
+            {
+                position = Input.mousePosition
+            };
+            
+            var results = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+            UnityEngine.EventSystems.EventSystem.current.RaycastAll(eventData, results);
+            
+            Debug.Log($"[F3Test] Found {results.Count} objects under mouse:");
+            foreach (var result in results)
+            {
+                var img = result.gameObject.GetComponent<Image>();
+                bool hasRaycast = img != null && img.raycastTarget;
+                Debug.Log($"  - {result.gameObject.name} (raycast={hasRaycast}, depth={result.depth})");
+            }
+        }
+        
+        void FixAllRaycastBlockers()
+        {
+            // 모든 Image 찾기
+            var images = FindObjectsOfType<Image>(true);
+            int fixedCount = 0;
+            
+            foreach (var img in images)
+            {
+                // 클릭 가능해야 하는 컴포넌트 체크
+                bool hasSlot = img.GetComponent<CardSlot>() != null;
+                bool hasCard = img.GetComponent<CardView>() != null;
+                bool hasButton = img.GetComponent<Button>() != null;
+                
+                bool shouldBlock = hasSlot || hasCard || hasButton;
+                
+                // 배경/패널은 클릭 차단하면 안 됨
+                if (img.name.Contains("Background") || 
+                    img.name.Contains("Panel") || 
+                    img.name.Contains("Illustration") ||
+                    img.name.Contains("BG") ||
+                    img.name.Contains("Mask") ||
+                    img.name.Contains("Fill"))
+                {
+                    if (!shouldBlock && img.raycastTarget)
+                    {
+                        img.raycastTarget = false;
+                        Debug.Log($"[F3Test] Disabled raycast on: {img.name}");
+                        fixedCount++;
+                    }
+                }
+                
+                // 카드의 자식들은 클릭 차단하면 안 됨
+                var parent = img.transform.parent;
+                if (parent != null && parent.GetComponent<CardView>() != null && img.gameObject != parent.gameObject)
+                {
+                    if (img.raycastTarget)
+                    {
+                        img.raycastTarget = false;
+                        fixedCount++;
+                    }
+                }
+            }
+            
+            Debug.Log($"[F3Test] Fixed {fixedCount} raycast blockers");
+            
+            // EventSystem 확인
+            var eventSystem = UnityEngine.EventSystems.EventSystem.current;
+            if (eventSystem == null)
+            {
+                Debug.LogError("[F3Test] No EventSystem found!");
+            }
+            else
+            {
+                Debug.Log($"[F3Test] EventSystem is active: {eventSystem.enabled}");
+            }
+        }
+    }
+}

@@ -1,0 +1,7 @@
+=== v262 @ 2025-01-27 18:10 ===
+🔧 컴파일 에러 & Deprecated API 수정
+- CardView.IsInSlot getter 추가 (protection level 해결)
+- FindObjectOfType → FindFirstObjectByType
+- FindObjectsOfType → FindObjectsByType
+✅ 컴파일 OK
+===

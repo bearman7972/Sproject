@@ -1,0 +1,1155 @@
+// Version: v84 - Card Reveal Negative Traits System
+using System.Collections.Generic;
+using UnityEngine;
+using System.Linq;
+
+namespace Sproject
+{
+    public class CardBattleSystem
+    {
+        // ?åÎ†à?¥Ïñ¥/Î™¨Ïä§??        private PlayerState player;
+        private Monster currentMonster;
+        private InventorySystem inventory;
+        
+        // v82 - ?πÏÑ± & ?§ÌÇ¨ ?úÏä§??        private List<PlayerTraitV82> activeTraits;
+        private Dictionary<string, SkillV82> activeSkills;
+        
+        // ?ÑÌà¨ ?ÅÌÉú
+        private bool isInCombat = false;
+        private int turnCount = 0;
+        private int playerEnergy = 3;
+        private int maxEnergy = 3;
+        private int playerBlock = 0;
+        private int monsterBlock = 0;
+        private int initialPlayerHP = 0; // ?ÑÎ≤Ω???πÎ¶¨ Ï≤¥ÌÅ¨??        
+        // Ïπ¥Îìú ???úÏä§??        private List<BattleCard> playerDeck = new List<BattleCard>();
+        private List<BattleCard> drawPile = new List<BattleCard>();
+        private List<BattleCard> hand = new List<BattleCard>();
+        private List<BattleCard> discardPile = new List<BattleCard>();
+        private List<BattleCard> exhaustPile = new List<BattleCard>();
+        
+        // ÏΩ§Î≥¥ ?úÏä§??        private BattleCardType lastPlayedType = BattleCardType.Attack;
+        private int comboCount = 0;
+        private float comboMultiplier = 1.0f;
+        
+        // Î≤ÑÌîÑ/?îÎ≤Ñ???úÏä§??        private Dictionary<string, BuffDebuff> playerBuffs = new Dictionary<string, BuffDebuff>();
+        private Dictionary<string, BuffDebuff> monsterBuffs = new Dictionary<string, BuffDebuff>();
+        
+        // Î™¨Ïä§???òÎèÑ
+        private MonsterIntent nextMonsterAction;
+        
+        // ?¥Î≤§??        public delegate void CombatLog(string message, Color color);
+        public event CombatLog OnLogUpdate;
+        public delegate void CombatUIUpdate();
+        public event CombatUIUpdate OnUIUpdate;
+        public delegate void CombatEnd(bool victory, int expGain, int goldGain, List<BattleCard> cardRewards);
+        public event CombatEnd OnCombatEnd;
+        public delegate void SkillLevelUp(SkillV82 skill);
+        public event SkillLevelUp OnSkillLevelUp;
+        
+        // Properties
+        public bool IsInCombat => isInCombat;
+        public Monster CurrentMonster => currentMonster;
+        public int PlayerEnergy => playerEnergy;
+        public int MaxEnergy => maxEnergy;
+        public int TurnCount => turnCount;
+        public List<BattleCard> Hand => hand;
+        public int PlayerBlock => playerBlock;
+        public int MonsterBlock => monsterBlock;
+        public List<PlayerTraitV82> ActiveTraits => activeTraits;
+        public Dictionary<string, SkillV82> ActiveSkills => activeSkills;
+        public int ComboCount => comboCount;
+        public float ComboMultiplier => comboMultiplier;
+        public MonsterIntent NextMonsterAction => nextMonsterAction;
+        public Dictionary<string, BuffDebuff> PlayerBuffs => playerBuffs;
+        public Dictionary<string, BuffDebuff> MonsterBuffs => monsterBuffs;
+        
+        public CardBattleSystem(PlayerState playerState, InventorySystem inventorySystem)
+        {
+            player = playerState;
+            inventory = inventorySystem;
+            activeSkills = new Dictionary<string, SkillV82>();
+            InitializePlayerDeck();
+        }
+        
+        void InitializePlayerDeck()
+        {
+            playerDeck.Clear();
+            
+            // Í∏∞Î≥∏ ?úÏûë ??            for (int i = 0; i < 5; i++)
+            {
+                playerDeck.Add(new BattleCard
+                {
+                    id = $"strike_{i}",
+                    name = "?ÄÍ≤?,
+                    description = "6 ?ºÌï¥",
+                    cost = 1,
+                    rarity = CardRarity.Common,
+                    cardType = BattleCardType.Attack,
+                    damage = 6,
+                    icon = "?îÔ∏è"
+                });
+            }
+            
+            for (int i = 0; i < 4; i++)
+            {
+                playerDeck.Add(new BattleCard
+                {
+                    id = $"defend_{i}",
+                    name = "Î∞©Ïñ¥",
+                    description = "5 Î∞©Ïñ¥??,
+                    cost = 1,
+                    rarity = CardRarity.Common,
+                    cardType = BattleCardType.Skill,
+                    block = 5,
+                    icon = "?õ°Ô∏?
+                });
+            }
+            
+            playerDeck.Add(new BattleCard
+            {
+                id = "rest_0",
+                name = "?¥Ïãù",
+                description = "2 HP ?åÎ≥µ\n?åÎ©∏",
+                cost = 0,
+                rarity = CardRarity.Common,
+                cardType = BattleCardType.Skill,
+                heal = 2,
+                exhaust = true,
+                icon = "?íö"
+            });
+            
+            AddEquipmentCards();
+            AddSkillCards();
+        }
+        
+        void AddEquipmentCards()
+        {
+            if (player.equips == null) return;
+            
+            if (!string.IsNullOrEmpty(player.equips.weapon))
+            {
+                var weapon = inventory.GetItem(player.equips.weapon);
+                if (weapon != null)
+                {
+                    playerDeck.Add(new BattleCard
+                    {
+                        id = $"weapon_{weapon.id}",
+                        name = $"{weapon.name} Í≥µÍ≤©",
+                        description = $"{8 + weapon.power} ?ºÌï¥",
+                        cost = 2,
+                        rarity = CardRarity.Rare,
+                        cardType = BattleCardType.Attack,
+                        damage = 8 + weapon.power,
+                        icon = weapon.icon
+                    });
+                }
+            }
+            
+            if (!string.IsNullOrEmpty(player.equips.clothes))
+            {
+                var armor = inventory.GetItem(player.equips.clothes);
+                if (armor != null)
+                {
+                    playerDeck.Add(new BattleCard
+                    {
+                        id = $"armor_{armor.id}",
+                        name = "Ï≤†Î≤Ω Î∞©Ïñ¥",
+                        description = $"{7 + armor.power} Î∞©Ïñ¥??,
+                        cost = 1,
+                        rarity = CardRarity.Rare,
+                        cardType = BattleCardType.Skill,
+                        block = 7 + armor.power,
+                        icon = "?õ°Ô∏?
+                    });
+                }
+            }
+        }
+        
+        void AddSkillCards()
+        {
+            if (player.skills == null) return;
+            
+            foreach (var skillId in player.skills)
+            {
+                var skill = player.GetSkillInstance(skillId);
+                if (skill != null)
+                {
+                    // ?§ÌÇ¨ ?àÎ≤®???∞Î•∏ Ïπ¥Îìú ?ùÏÑ±
+                    switch (skillId)
+                    {
+                        case "double_strike":
+                            int doubleDamage = (int)(4 * skill.effectMultiplier);
+                            playerDeck.Add(new BattleCard
+                            {
+                                id = "skill_double",
+                                name = $"?¥Ï§ë ?ÄÍ≤?Lv.{skill.level}",
+                                description = $"{doubleDamage} ?ºÌï¥ x2",
+                                cost = 1,
+                                rarity = CardRarity.Rare,
+                                cardType = BattleCardType.Attack,
+                                damage = doubleDamage,
+                                hitCount = 2,
+                                icon = "??
+                            });
+                            break;
+                            
+                        case "vampirism":
+                            int vampDamage = (int)(7 * skill.effectMultiplier);
+                            float lifeStealPercent = 0.5f * skill.effectMultiplier;
+                            playerDeck.Add(new BattleCard
+                            {
+                                id = "skill_vamp",
+                                name = $"?°Ìòà Lv.{skill.level}",
+                                description = $"{vampDamage} ?ºÌï¥\n?ºÌï¥?âÏùò {(int)(lifeStealPercent*100)}% ?åÎ≥µ",
+                                cost = 2,
+                                rarity = CardRarity.Epic,
+                                cardType = BattleCardType.Attack,
+                                damage = vampDamage,
+                                lifeSteal = lifeStealPercent,
+                                icon = "?©∏"
+                            });
+                            break;
+                            
+                        case "meditation":
+                            int drawCount = 2 + (skill.level - 1);
+                            playerDeck.Add(new BattleCard
+                            {
+                                id = "skill_meditate",
+                                name = $"Î™ÖÏÉÅ Lv.{skill.level}",
+                                description = $"Ïπ¥Îìú {drawCount}??ÎΩëÍ∏∞\n?êÎÑàÏßÄ +1",
+                                cost = 0,
+                                rarity = CardRarity.Rare,
+                                cardType = BattleCardType.Skill,
+                                draw = drawCount,
+                                energyGain = 1,
+                                exhaust = true,
+                                icon = "?ßò"
+                            });
+                            break;
+                    }
+                }
+            }
+        }
+        
+        public void StartCombat(Monster monster)
+        {
+            currentMonster = monster;
+            currentMonster.currentHP = monster.hp;
+            isInCombat = true;
+            turnCount = 0;
+            initialPlayerHP = player.HP;
+            
+            // v82 - ?πÏÑ± Î∞??§ÌÇ¨ Ï¥àÍ∏∞??            activeTraits = TraitDatabase.GetActiveTraits(player);
+            activeSkills.Clear();
+            foreach(var skillId in player.skills)
+            {
+                var skill = player.GetSkillInstance(skillId);
+                if(skill != null) activeSkills[skillId] = skill;
+            }
+            
+            // Î≤ÑÌîÑ Ï¥àÍ∏∞??            playerBuffs.Clear();
+            monsterBuffs.Clear();
+            playerBlock = 0;
+            monsterBlock = 0;
+            
+            // ?πÏÑ± Î≥¥ÎÑà???ÅÏö©
+            ApplyTraitBonuses();
+            
+            // ??Ï¥àÍ∏∞??Î∞?Ïπ¥Îìú ?¨ÏÉù??(?àÎ≤®?ÖÎêú ?§ÌÇ¨ Î∞òÏòÅ)
+            InitializePlayerDeck();
+            drawPile.Clear();
+            hand.Clear();
+            discardPile.Clear();
+            exhaustPile.Clear();
+            
+            foreach (var card in playerDeck)
+            {
+                drawPile.Add(card.Clone());
+            }
+            ShuffleDeck();
+            
+            // ?úÏù¥?ÑÏóê ?∞Î•∏ Î™¨Ïä§??Î≤ÑÌîÑ
+            if (monster.cp > 50)
+            {
+                monsterBuffs["strength"] = new BuffDebuff("strength", 2, -1);
+            }
+            
+            OnLogUpdate?.Invoke($"?îÔ∏è {monster.name}Í≥??Ä) ?ÑÌà¨ ?úÏûë!", Color.yellow);
+            
+            // ?πÏÑ± ?úÏãú
+            if(activeTraits.Count > 0)
+            {
+                string traitNames = string.Join(", ", activeTraits.Select(t => t.icon + t.name));
+                OnLogUpdate?.Invoke($"?úÏÑ± ?πÏÑ±: {traitNames}", Color.cyan);
+            }
+            
+            StartTurn();
+        }
+        
+        void ApplyTraitBonuses()
+        {
+            foreach(var trait in activeTraits)
+            {
+                // ?§ÌÉØ Î≥¥ÎÑà???ÅÏö©
+                foreach(var stat in trait.statBonuses)
+                {
+                    switch(stat.Key)
+                    {
+                        case "HP":
+                            player.HP += stat.Value;
+                            break;
+                        case "CRIT":
+                            player.CRIT += stat.Value;
+                            break;
+                        case "EVA":
+                            player.EVA += stat.Value;
+                            break;
+                        case "DEF":
+                            player.DEF += stat.Value;
+                            break;
+                    }
+                }
+                
+                // HP ?¨ÏÉù ?πÏÑ±
+                if(trait.combatModifiers.ContainsKey("hp_regen"))
+                {
+                    playerBuffs["regen"] = new BuffDebuff("regen", (int)trait.combatModifiers["hp_regen"], -1);
+                }
+            }
+        }
+        
+        void StartTurn()
+        {
+            turnCount++;
+            playerEnergy = maxEnergy;
+            
+            // ?§ÌÇ¨ ?∏Î¶¨Í±? ???úÏûë
+            TriggerSkills("on_turn_start");
+            
+            if (player.INT >= 10)
+            {
+                playerEnergy += player.INT / 10;
+            }
+            
+            if (playerBuffs.ContainsKey("energized"))
+            {
+                playerEnergy += playerBuffs["energized"].value;
+            }
+            
+            playerBlock = 0;
+            monsterBlock = 0;
+            
+            ProcessBuffs(true);
+            ProcessBuffs(false);
+            
+            int cardsToDraw = GetCardsToDrawBasedOnCP();
+            DrawCards(cardsToDraw);
+            
+            DecideMonsterIntent();
+            
+            OnLogUpdate?.Invoke($"--- ??{turnCount} ---", Color.cyan);
+            OnUIUpdate?.Invoke();
+        }
+        
+        int GetCardsToDrawBasedOnCP()
+        {
+            int playerCP = player.STR + player.DEX + player.INT;
+            
+            if (player.equips != null)
+            {
+                if (!string.IsNullOrEmpty(player.equips.weapon))
+                {
+                    var weapon = inventory.GetItem(player.equips.weapon);
+                    if (weapon != null) playerCP += weapon.power;
+                }
+                if (!string.IsNullOrEmpty(player.equips.clothes))
+                {
+                    var armor = inventory.GetItem(player.equips.clothes);
+                    if (armor != null) playerCP += armor.power;
+                }
+            }
+            
+            if (playerCP <= 100) return 3;
+            else if (playerCP <= 200) return 4;
+            else if (playerCP <= 300) return 5;
+            else if (playerCP <= 400) return 6;
+            else return 7;
+        }
+        
+        public void DrawCards(int count)
+        {
+            int maxHandSize = GetCardsToDrawBasedOnCP() + 3;
+            
+            for (int i = 0; i < count; i++)
+            {
+                if (hand.Count >= maxHandSize) break;
+                
+                if (drawPile.Count == 0)
+                {
+                    if (discardPile.Count > 0)
+                    {
+                        drawPile.AddRange(discardPile);
+                        discardPile.Clear();
+                        ShuffleDeck();
+                        OnLogUpdate?.Invoke("?±ÏùÑ ?§Ïãú ?ûÏóà?µÎãà??, Color.gray);
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+                
+                if (drawPile.Count > 0)
+                {
+                    var card = SelectCardWithTraitBonus();
+                    hand.Add(card);
+                    drawPile.Remove(card);
+                }
+            }
+            
+            OnUIUpdate?.Invoke();
+        }
+        
+        BattleCard SelectCardWithTraitBonus()
+        {
+            if(drawPile.Count == 0) return null;
+            
+            BattleCard selectedCard = drawPile[0];
+            
+            // v82 - ?πÏÑ±???∞Î•∏ Ïπ¥Îìú ?Ä???∏Ìñ•
+            foreach(var trait in activeTraits)
+            {
+                if(trait.id == "arrogant" && Random.value < 0.1f) // ?§Îßå?? Í≥µÍ≤© Ïπ¥Îìú 10% ?ïÎ•† Ï¶ùÍ?
+                {
+                    var attackCards = drawPile.Where(c => c.cardType == BattleCardType.Attack).ToList();
+                    if(attackCards.Count > 0) 
+                        selectedCard = attackCards[Random.Range(0, attackCards.Count)];
+                }
+                else if(trait.id == "coward" && Random.value < 0.2f) // Í≤ÅÏüÅ?? Î∞©Ïñ¥ Ïπ¥Îìú 20% ?ïÎ•† Ï¶ùÍ?
+                {
+                    var defenseCards = drawPile.Where(c => c.cardType == BattleCardType.Skill && c.block > 0).ToList();
+                    if(defenseCards.Count > 0) 
+                        selectedCard = defenseCards[Random.Range(0, defenseCards.Count)];
+                }
+                else if(trait.id == "veteran" && Random.value < 0.1f) // Î≤†ÌÖå?? ?πÏàò Ïπ¥Îìú 10% ?ïÎ•†
+                {
+                    var powerCards = drawPile.Where(c => c.cardType == BattleCardType.Power || c.rarity >= CardRarity.Rare).ToList();
+                    if(powerCards.Count > 0) 
+                        selectedCard = powerCards[Random.Range(0, powerCards.Count)];
+                }
+            }
+            
+            return selectedCard;
+        }
+        
+        void ShuffleDeck()
+        {
+            for (int i = 0; i < drawPile.Count; i++)
+            {
+                var temp = drawPile[i];
+                int randomIndex = Random.Range(i, drawPile.Count);
+                drawPile[i] = drawPile[randomIndex];
+                drawPile[randomIndex] = temp;
+            }
+        }
+        
+        public bool PlayCard(int cardIndex)
+        {
+            if (cardIndex < 0 || cardIndex >= hand.Count) return false;
+            
+            var card = hand[cardIndex];
+            
+            if (playerEnergy < card.cost)
+            {
+                OnLogUpdate?.Invoke("?êÎÑàÏßÄ Î∂ÄÏ°?", Color.red);
+                return false;
+            }
+            
+            // Î≤†ÌÖå???πÏÑ±: ?±Í≥µÎ•?Î≥¥ÎÑà??            float successBonus = 1.0f;
+            var veteranTrait = activeTraits.FirstOrDefault(t => t.id == "veteran");
+            if(veteranTrait != null && veteranTrait.combatModifiers.ContainsKey("success_rate_bonus"))
+            {
+                successBonus = veteranTrait.combatModifiers["success_rate_bonus"];
+            }
+            
+            playerEnergy -= card.cost;
+            ExecuteCard(card, successBonus);
+            
+            hand.RemoveAt(cardIndex);
+            
+            if (!card.exhaust)
+            {
+                discardPile.Add(card);
+            }
+            else
+            {
+                exhaustPile.Add(card);
+                OnLogUpdate?.Invoke($"{card.name} ?åÎ©∏??, Color.gray);
+            }
+            
+            // ?§ÌÇ¨ Í≤ΩÌóòÏπ??çÎìù
+            if(card.id.StartsWith("skill_"))
+            {
+                string skillId = GetSkillIdFromCard(card);
+                if(activeSkills.ContainsKey(skillId))
+                {
+                    bool leveledUp = activeSkills[skillId].AddExperience(10);
+                    if(leveledUp)
+                    {
+                        OnSkillLevelUp?.Invoke(activeSkills[skillId]);
+                        OnLogUpdate?.Invoke($"?í´ {activeSkills[skillId].name} ?àÎ≤®?? Lv.{activeSkills[skillId].level}", Color.magenta);
+                    }
+                }
+            }
+            
+            OnUIUpdate?.Invoke();
+            return true;
+        }
+        
+        string GetSkillIdFromCard(BattleCard card)
+        {
+            if(card.id == "skill_double") return "double_strike";
+            if(card.id == "skill_vamp") return "vampirism";
+            if(card.id == "skill_meditate") return "meditation";
+            return "";
+        }
+        
+        void ExecuteCard(BattleCard card, float successBonus = 1.0f)
+        {
+            if (card.cardType == lastPlayedType && comboCount > 0)
+            {
+                comboCount++;
+                comboMultiplier = 1.0f + (comboCount * 0.2f);
+                OnLogUpdate?.Invoke($"?î• ÏΩ§Î≥¥ x{comboCount}! (?®Í≥º {(int)(comboMultiplier * 100)}%)", Color.yellow);
+            }
+            else
+            {
+                comboCount = 1;
+                comboMultiplier = 1.0f;
+            }
+            lastPlayedType = card.cardType;
+            
+            OnLogUpdate?.Invoke($"{card.icon} {card.name} ?¨Ïö©!", Color.white);
+            
+            switch (card.cardType)
+            {
+                case BattleCardType.Attack:
+                    ExecuteAttackCard(card, successBonus);
+                    TriggerSkills("on_attack");
+                    break;
+                    
+                case BattleCardType.Skill:
+                    ExecuteSkillCard(card, successBonus);
+                    if(card.block > 0) TriggerSkills("on_defend");
+                    break;
+                    
+                case BattleCardType.Power:
+                    ExecutePowerCard(card);
+                    break;
+            }
+            
+            if (card.draw > 0)
+            {
+                DrawCards(card.draw);
+            }
+            
+            if (card.energyGain > 0)
+            {
+                playerEnergy += card.energyGain;
+                OnLogUpdate?.Invoke($"?êÎÑàÏßÄ +{card.energyGain}", Color.cyan);
+            }
+            
+            if (card.heal > 0)
+            {
+                int healAmount = card.heal;
+                if (playerBuffs.ContainsKey("healpower"))
+                {
+                    healAmount = (int)(healAmount * (1 + playerBuffs["healpower"].value * 0.5f));
+                }
+                player.HP = Mathf.Min(player.HP + healAmount, 20 + player.CON / 3);
+                OnLogUpdate?.Invoke($"HP +{healAmount}", Color.green);
+            }
+        }
+        
+        void ExecuteAttackCard(BattleCard card, float successBonus)
+        {
+            int totalDamage = 0;
+            
+            // ?πÏÑ± Î≥¥ÎÑà???ÅÏö©
+            float traitDamageBonus = 1.0f;
+            foreach(var trait in activeTraits)
+            {
+                if(trait.combatModifiers.ContainsKey("damage_bonus"))
+                    traitDamageBonus *= trait.combatModifiers["damage_bonus"];
+                if(trait.id == "coward" && trait.combatModifiers.ContainsKey("attack_penalty"))
+                    traitDamageBonus *= trait.combatModifiers["attack_penalty"];
+            }
+            
+            for (int hit = 0; hit < card.hitCount; hit++)
+            {
+                int damage = card.damage;
+                damage += player.STR / 5;
+                damage = (int)(damage * comboMultiplier * traitDamageBonus * successBonus);
+                
+                if (playerBuffs.ContainsKey("strength"))
+                {
+                    damage += playerBuffs["strength"].value;
+                }
+                
+                if (playerBuffs.ContainsKey("weak"))
+                {
+                    damage = (int)(damage * 0.75f);
+                }
+                
+                if (monsterBuffs.ContainsKey("vulnerable"))
+                {
+                    damage = (int)(damage * 1.5f);
+                }
+                
+                // ?¨Î¶¨?∞Ïª¨ Ï≤¥ÌÅ¨
+                if(Random.Range(0, 100) < player.CRIT)
+                {
+                    float critMultiplier = 1.5f;
+                    var slayerTrait = activeTraits.FirstOrDefault(t => t.id == "slayer");
+                    if(slayerTrait != null && slayerTrait.combatModifiers.ContainsKey("crit_damage_bonus"))
+                    {
+                        critMultiplier += slayerTrait.combatModifiers["crit_damage_bonus"];
+                    }
+                    damage = (int)(damage * critMultiplier);
+                    OnLogUpdate?.Invoke("?í• ?¨Î¶¨?∞Ïª¨!", Color.yellow);
+                }
+                
+                int actualDamage = damage;
+                if (monsterBlock > 0)
+                {
+                    if (monsterBlock >= damage)
+                    {
+                        monsterBlock -= damage;
+                        actualDamage = 0;
+                        OnLogUpdate?.Invoke($"Î∞©Ïñ¥?? (?®Ï? Î∞©Ïñ¥: {monsterBlock})", Color.blue);
+                    }
+                    else
+                    {
+                        actualDamage = damage - monsterBlock;
+                        monsterBlock = 0;
+                    }
+                }
+                
+                currentMonster.currentHP -= actualDamage;
+                totalDamage += actualDamage;
+                player.totalDamageDealt += actualDamage;
+            }
+            
+            if (totalDamage > 0)
+            {
+                OnLogUpdate?.Invoke($"{totalDamage} ?ºÌï¥!", Color.yellow);
+                
+                if (card.lifeSteal > 0)
+                {
+                    int healAmount = (int)(totalDamage * card.lifeSteal);
+                    player.HP = Mathf.Min(player.HP + healAmount, 20 + player.CON / 3);
+                    OnLogUpdate?.Invoke($"?°Ìòà +{healAmount} HP", Color.green);
+                }
+            }
+        }
+        
+        void ExecuteSkillCard(BattleCard card, float successBonus)
+        {
+            if (card.block > 0)
+            {
+                int blockAmount = card.block;
+                blockAmount += player.DEX / 5;
+                blockAmount = (int)(blockAmount * comboMultiplier * successBonus);
+                
+                if (playerBuffs.ContainsKey("dexterity"))
+                {
+                    blockAmount += playerBuffs["dexterity"].value;
+                }
+                
+                if (playerBuffs.ContainsKey("frail"))
+                {
+                    blockAmount = (int)(blockAmount * 0.75f);
+                }
+                
+                playerBlock += blockAmount;
+                OnLogUpdate?.Invoke($"Î∞©Ïñ¥??+{blockAmount} (Ï¥? {playerBlock})", Color.blue);
+            }
+            
+            if (!string.IsNullOrEmpty(card.debuffType))
+            {
+                ApplyDebuff(false, card.debuffType, card.debuffAmount, card.debuffDuration);
+            }
+        }
+        
+        void ExecutePowerCard(BattleCard card)
+        {
+            if (!string.IsNullOrEmpty(card.buffType))
+            {
+                ApplyBuff(true, card.buffType, card.buffAmount, card.buffDuration);
+            }
+        }
+        
+        void TriggerSkills(string eventType)
+        {
+            foreach(var skill in activeSkills.Values)
+            {
+                foreach(var trigger in skill.triggers)
+                {
+                    float hpPercent = (float)player.HP / (20 + player.CON / 3);
+                    if(trigger.Check(eventType, hpPercent))
+                    {
+                        // ?§ÌÇ¨ Î∞úÎèô
+                        OnLogUpdate?.Invoke($"??{skill.name} Î∞úÎèô!", Color.cyan);
+                        
+                        foreach(var effect in skill.effects)
+                        {
+                            effect.Apply(player, currentMonster, skill);
+                        }
+                        
+                        // ?§ÌÇ¨ Í≤ΩÌóòÏπ?                        bool leveledUp = skill.AddExperience(10);
+                        if(leveledUp)
+                        {
+                            OnSkillLevelUp?.Invoke(skill);
+                            OnLogUpdate?.Invoke($"?í´ {skill.name} ?àÎ≤®?? Lv.{skill.level}", Color.magenta);
+                        }
+                    }
+                }
+            }
+        }
+        
+        void ApplyBuff(bool toPlayer, string buffType, int amount, int duration)
+        {
+            var buffs = toPlayer ? playerBuffs : monsterBuffs;
+            string target = toPlayer ? "?åÎ†à?¥Ïñ¥" : currentMonster.name;
+            
+            if (buffs.ContainsKey(buffType))
+            {
+                buffs[buffType].value += amount;
+                if (duration > 0)
+                    buffs[buffType].duration = Mathf.Max(buffs[buffType].duration, duration);
+            }
+            else
+            {
+                buffs[buffType] = new BuffDebuff(buffType, amount, duration);
+            }
+            
+            string buffName = GetBuffName(buffType);
+            Color color = toPlayer ? Color.green : Color.red;
+            OnLogUpdate?.Invoke($"{target}: {buffName} +{amount}", color);
+        }
+        
+        void ApplyDebuff(bool toPlayer, string debuffType, int amount, int duration)
+        {
+            var buffs = toPlayer ? playerBuffs : monsterBuffs;
+            string target = toPlayer ? "?åÎ†à?¥Ïñ¥" : currentMonster.name;
+            
+            if (buffs.ContainsKey(debuffType))
+            {
+                buffs[debuffType].value += amount;
+                buffs[debuffType].duration = Mathf.Max(buffs[debuffType].duration, duration);
+            }
+            else
+            {
+                buffs[debuffType] = new BuffDebuff(debuffType, amount, duration);
+            }
+            
+            string debuffName = GetBuffName(debuffType);
+            OnLogUpdate?.Invoke($"{target}: {debuffName} {amount}", Color.magenta);
+        }
+        
+        string GetBuffName(string buffType)
+        {
+            switch (buffType)
+            {
+                case "strength": return "?í™ ??;
+                case "dexterity": return "?èÉ ÎØºÏ≤©";
+                case "vulnerable": return "?íî Ï∑®ÏïΩ";
+                case "weak": return "?òµ ?ΩÌôî";
+                case "frail": return "?•∂ ?àÏïΩ";
+                case "poison": return "?†Ô∏è ??;
+                case "regen": return "?íö ?¨ÏÉù";
+                default: return buffType;
+            }
+        }
+        
+        void ProcessBuffs(bool isPlayer)
+        {
+            var buffs = isPlayer ? playerBuffs : monsterBuffs;
+            var toRemove = new List<string>();
+            
+            foreach (var buff in buffs.ToList())
+            {
+                if (buff.Key == "poison")
+                {
+                    if (isPlayer)
+                    {
+                        player.HP -= buff.Value.value;
+                        OnLogUpdate?.Invoke($"???ºÌï¥ -{buff.Value.value}", Color.magenta);
+                    }
+                    else
+                    {
+                        currentMonster.currentHP -= buff.Value.value;
+                        OnLogUpdate?.Invoke($"{currentMonster.name} ???ºÌï¥ -{buff.Value.value}", Color.magenta);
+                    }
+                    
+                    buff.Value.value = Mathf.Max(0, buff.Value.value - 1);
+                    if (buff.Value.value == 0)
+                        toRemove.Add(buff.Key);
+                }
+                
+                if (buff.Key == "regen" && isPlayer)
+                {
+                    player.HP = Mathf.Min(player.HP + buff.Value.value, 20 + player.CON / 3);
+                    OnLogUpdate?.Invoke($"?¨ÏÉù +{buff.Value.value} HP", Color.green);
+                }
+                
+                if (buff.Value.duration > 0)
+                {
+                    buff.Value.duration--;
+                    if (buff.Value.duration == 0)
+                        toRemove.Add(buff.Key);
+                }
+            }
+            
+            foreach (var key in toRemove)
+            {
+                buffs.Remove(key);
+            }
+        }
+        
+        void DecideMonsterIntent()
+        {
+            float hpPercent = (float)currentMonster.currentHP / currentMonster.hp;
+            
+            if (hpPercent < 0.3f && Random.value < 0.4f)
+            {
+                nextMonsterAction = new MonsterIntent
+                {
+                    type = IntentType.Block,
+                    value = Random.Range(8, 12),
+                    icon = "?õ°Ô∏?
+                };
+            }
+            else if (turnCount % 3 == 0 && Random.value < 0.5f)
+            {
+                nextMonsterAction = new MonsterIntent
+                {
+                    type = IntentType.AttackBuff,
+                    value = currentMonster.attack + 5,
+                    icon = "?í¢"
+                };
+            }
+            else
+            {
+                nextMonsterAction = new MonsterIntent
+                {
+                    type = IntentType.Attack,
+                    value = currentMonster.attack,
+                    icon = "?îÔ∏è"
+                };
+            }
+        }
+        
+        public void EndTurn()
+        {
+            comboCount = 0;
+            comboMultiplier = 1.0f;
+            
+            discardPile.AddRange(hand);
+            hand.Clear();
+            
+            TriggerSkills("on_turn_end");
+            
+            ExecuteMonsterAction();
+            
+            if (CheckCombatEnd())
+            {
+                EndCombat();
+                return;
+            }
+            
+            StartTurn();
+        }
+        
+        void ExecuteMonsterAction()
+        {
+            if (currentMonster.currentHP <= 0) return;
+            
+            switch (nextMonsterAction.type)
+            {
+                case IntentType.Attack:
+                    int damage = nextMonsterAction.value;
+                    
+                    if (monsterBuffs.ContainsKey("strength"))
+                    {
+                        damage += monsterBuffs["strength"].value;
+                    }
+                    
+                    int actualDamage = damage;
+                    if (playerBlock > 0)
+                    {
+                        if (playerBlock >= damage)
+                        {
+                            playerBlock -= damage;
+                            actualDamage = 0;
+                            OnLogUpdate?.Invoke($"Î∞©Ïñ¥! (?®Ï? Î∞©Ïñ¥: {playerBlock})", Color.blue);
+                        }
+                        else
+                        {
+                            actualDamage = damage - playerBlock;
+                            playerBlock = 0;
+                        }
+                    }
+                    
+                    if(actualDamage > 0)
+                    {
+                        player.HP -= actualDamage;
+                        player.totalDamageTaken += actualDamage;
+                        OnLogUpdate?.Invoke($"{currentMonster.name}??Í≥µÍ≤©! -{actualDamage} HP", Color.red);
+                    }
+                    break;
+                    
+                case IntentType.Block:
+                    monsterBlock += nextMonsterAction.value;
+                    OnLogUpdate?.Invoke($"{currentMonster.name}: Î∞©Ïñ¥ +{nextMonsterAction.value}", Color.blue);
+                    break;
+                    
+                case IntentType.AttackBuff:
+                    int buffDamage = nextMonsterAction.value;
+                    if (playerBlock > 0)
+                    {
+                        int blocked = Mathf.Min(buffDamage, playerBlock);
+                        buffDamage -= blocked;
+                        playerBlock -= blocked;
+                    }
+                    player.HP -= buffDamage;
+                    player.totalDamageTaken += buffDamage;
+                    OnLogUpdate?.Invoke($"{currentMonster.name}??Í∞ïÍ≥µÍ≤? -{buffDamage} HP", Color.red);
+                    
+                    ApplyBuff(false, "strength", 2, -1);
+                    break;
+                    
+                case IntentType.Debuff:
+                    ApplyDebuff(true, "weak", 2, 2);
+                    break;
+            }
+        }
+        
+        bool CheckCombatEnd()
+        {
+            return player.HP <= 0 || currentMonster.currentHP <= 0;
+        }
+        
+        void EndCombat()
+        {
+            isInCombat = false;
+            
+            if (player.HP <= 0)
+            {
+                OnLogUpdate?.Invoke("?®Î∞∞...", Color.red);
+                player.HP = 1;
+                player.battlesLost++;
+                OnCombatEnd?.Invoke(false, 0, 0, null);
+            }
+            else
+            {
+                OnLogUpdate?.Invoke("?πÎ¶¨!", Color.yellow);
+                
+                // ?ÑÌà¨ ?µÍ≥Ñ ?ÖÎç∞?¥Ìä∏
+                player.battlesWon++;
+                player.monstersKilled++;
+                
+                // ?ÑÎ≤Ω???πÎ¶¨ Ï≤¥ÌÅ¨
+                if(player.HP >= initialPlayerHP)
+                {
+                    player.perfectWins++;
+                    OnLogUpdate?.Invoke("‚≠??ÑÎ≤Ω???πÎ¶¨!", Color.yellow);
+                }
+                
+                int expGain = currentMonster.exp;
+                int goldGain = currentMonster.gold;
+                
+                // ?πÏÑ± Î≥¥ÎÑà??                var wealthyTrait = activeTraits.FirstOrDefault(t => t.id == "wealthy");
+                if(wealthyTrait != null && wealthyTrait.combatModifiers.ContainsKey("shop_discount"))
+                {
+                    goldGain = (int)(goldGain * 1.1f); // Î∂Ä?êÎäî Í≥®Îìú 10% Ï∂îÍ?
+                }
+                
+                List<BattleCard> cardRewards = null;
+                if (Random.value < 0.3f)
+                {
+                    cardRewards = GenerateCardRewards();
+                }
+                
+                player.exp += expGain;
+                player.gold += goldGain;
+                
+                OnCombatEnd?.Invoke(true, expGain, goldGain, cardRewards);
+            }
+        }
+        
+        List<BattleCard> GenerateCardRewards()
+        {
+            var rewards = new List<BattleCard>();
+            
+            float roll = Random.value;
+            CardRarity rarity = CardRarity.Common;
+            if (roll < 0.1f) rarity = CardRarity.Epic;
+            else if (roll < 0.3f) rarity = CardRarity.Rare;
+            
+            for (int i = 0; i < 3; i++)
+            {
+                rewards.Add(GenerateRandomCard(rarity));
+            }
+            
+            return rewards;
+        }
+        
+        BattleCard GenerateRandomCard(CardRarity rarity)
+        {
+            switch (rarity)
+            {
+                case CardRarity.Rare:
+                    return new BattleCard
+                    {
+                        id = $"rare_{Random.Range(0, 100)}",
+                        name = "Í∞ïÌ?",
+                        description = "12 ?ºÌï¥",
+                        cost = 2,
+                        rarity = CardRarity.Rare,
+                        cardType = BattleCardType.Attack,
+                        damage = 12,
+                        icon = "?î®"
+                    };
+                    
+                case CardRarity.Epic:
+                    return new BattleCard
+                    {
+                        id = $"epic_{Random.Range(0, 100)}",
+                        name = "?åÏò§Î¶?,
+                        description = "Î™®Îì† ?ÅÏóêÍ≤?8 ?ºÌï¥",
+                        cost = 2,
+                        rarity = CardRarity.Epic,
+                        cardType = BattleCardType.Attack,
+                        damage = 8,
+                        targetAll = true,
+                        icon = "?å™Ô∏?
+                    };
+                    
+                default:
+                    return new BattleCard
+                    {
+                        id = $"common_{Random.Range(0, 100)}",
+                        name = "Ï∞åÎ•¥Í∏?,
+                        description = "7 ?ºÌï¥",
+                        cost = 1,
+                        rarity = CardRarity.Common,
+                        cardType = BattleCardType.Attack,
+                        damage = 7,
+                        icon = "?ó°Ô∏?
+                    };
+            }
+        }
+        
+        public void AddCardToDeck(BattleCard card)
+        {
+            playerDeck.Add(card);
+            OnLogUpdate?.Invoke($"{card.name} Ïπ¥ÎìúÎ•??±Ïóê Ï∂îÍ?!", Color.cyan);
+        }
+        
+        public List<BattleCard> GetDeck()
+        {
+            return playerDeck;
+        }
+        
+        public int GetDrawPileCount() => drawPile.Count;
+        public int GetDiscardPileCount() => discardPile.Count;
+        public int GetExhaustPileCount() => exhaustPile.Count;
+    }
+    
+    [System.Serializable]
+    public class BattleCard
+    {
+        public string id;
+        public string name;
+        public string description;
+        public string icon;
+        public int cost;
+        public CardRarity rarity;
+        public BattleCardType cardType;
+        
+        public int damage;
+        public int block;
+        public int heal;
+        public int draw;
+        public int energyGain;
+        public int hitCount = 1;
+        public float lifeSteal;
+        
+        public string buffType;
+        public int buffAmount;
+        public int buffDuration;
+        public string debuffType;
+        public int debuffAmount;
+        public int debuffDuration;
+        
+        public bool exhaust;
+        public bool ethereal;
+        public bool innate;
+        public bool retain;
+        public bool targetAll;
+        
+        public BattleCard Clone()
+        {
+            return (BattleCard)MemberwiseClone();
+        }
+    }
+    
+    public enum BattleCardType
+    {
+        Attack,
+        Skill,
+        Power
+    }
+    
+    public enum CardRarity
+    {
+        Common,
+        Rare,
+        Epic,
+        Legendary
+    }
+    
+    public class BuffDebuff
+    {
+        public string type;
+        public int value;
+        public int duration;
+        
+        public BuffDebuff(string t, int v, int d)
+        {
+            type = t;
+            value = v;
+            duration = d;
+        }
+    }
+    
+    public class MonsterIntent
+    {
+        public IntentType type;
+        public int value;
+        public string icon;
+    }
+    
+    public enum IntentType
+    {
+        Attack,
+        Block,
+        Buff,
+        Debuff,
+        AttackBuff,
+        Unknown
+    }
+}
+

@@ -1,0 +1,74 @@
+// Version: v86 - Monster Template for DeckCombatSystem compatibility
+using System.Collections.Generic;
+
+namespace Sproject
+{
+    [System.Serializable]
+    public class MonsterTemplate
+    {
+        public string id;
+        public string name;
+        public string description;
+        public int cp = 100;
+        public int hp = 50;
+        public int attack = 10;
+        public int defense = 5;
+        public List<MonsterTrait> traits = new List<MonsterTrait>();
+        public string aiProfile = "balanced";
+    }
+    
+    // AI System support
+    public static class MonsterAISystem
+    {
+        public enum AIPersonality
+        {
+            Aggressive,
+            Defensive,
+            Balanced,
+            Tactical,
+            Berserk
+        }
+        
+        public class AIContext
+        {
+            public int playerHP;
+            public int playerMaxHP;
+            public int monsterHP;
+            public int monsterMaxHP;
+            public int playerCP;
+            public int monsterCP;
+            public int currentTurn;
+            public List<CombatCard> availableCards;
+            public List<CombatCard> playerHistory;
+            public AIPersonality personality;
+        }
+        
+        public static CombatCard[] DecideCardPlacement(AIContext context)
+        {
+            var cards = new CombatCard[3];
+            
+            // Simple AI logic
+            for (int i = 0; i < 3; i++)
+            {
+                if (context.availableCards != null && context.availableCards.Count > i)
+                {
+                    cards[i] = context.availableCards[i];
+                }
+                else
+                {
+                    // Create default card
+                    cards[i] = new CombatCard
+                    {
+                        id = "default_" + i,
+                        type = KoreanCardType.Attack,
+                        name = "Default",
+                        damage = 5,
+                        successRate = 0.5f
+                    };
+                }
+            }
+            
+            return cards;
+        }
+    }
+}

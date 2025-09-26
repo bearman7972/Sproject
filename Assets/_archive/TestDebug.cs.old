@@ -1,0 +1,92 @@
+// Version: v127 - Test Script for debugging
+using UnityEngine;
+
+namespace Sproject
+{
+    public class TestDebug : MonoBehaviour
+    {
+        void Awake()
+        {
+            Debug.Log("[TestDebug] Awake called on " + gameObject.name);
+        }
+        
+        void Start()
+        {
+            Debug.Log("[TestDebug] Start called on " + gameObject.name);
+            
+            // Check for Game component
+            var game = GetComponent<Game>();
+            if (game != null)
+            {
+                Debug.Log("[TestDebug] Game component found!");
+                Debug.Log("[TestDebug] Player: " + (game.player != null));
+                Debug.Log("[TestDebug] StoryEngine: " + (game.storyEngine != null));
+            }
+            else
+            {
+                Debug.LogError("[TestDebug] Game component NOT found!");
+            }
+            
+            // Check for GameManager
+            var manager = GetComponent<GameManager>();
+            if (manager != null)
+            {
+                Debug.Log("[TestDebug] GameManager component found!");
+            }
+            else
+            {
+                Debug.LogError("[TestDebug] GameManager component NOT found!");
+            }
+            
+            // Try to start game manually after delay
+            Invoke("TryStartGame", 2f);
+        }
+        
+        void TryStartGame()
+        {
+            Debug.Log("[TestDebug] TryStartGame called");
+            var game = GetComponent<Game>();
+            if (game != null && game.player != null)
+            {
+                Debug.Log("[TestDebug] Attempting to start game manually...");
+                game.StartNewGame();
+            }
+        }
+        
+        void Update()
+        {
+            // Test F3 key
+            if (Input.GetKeyDown(KeyCode.F3))
+            {
+                Debug.Log("[TestDebug] F3 key pressed!");
+                
+                var game = GetComponent<Game>();
+                if (game != null && game.deckCombatSystem != null)
+                {
+                    Debug.Log("[TestDebug] Trying to start test combat...");
+                    
+                    // Create test monster
+                    var monster = new Monster
+                    {
+                        id = "test_monster",
+                        name = "테스트 몬스터",
+                        cp = 10,
+                        hp = 20,
+                        currentHP = 20,
+                        attack = 5,
+                        defense = 2,
+                        exp = 50,
+                        gold = 30
+                    };
+                    
+                    game.deckCombatSystem.StartCombat(monster, null);
+                    Debug.Log("[TestDebug] Combat started!");
+                }
+                else
+                {
+                    Debug.LogError("[TestDebug] Game or deckCombatSystem is null!");
+                }
+            }
+        }
+    }
+}

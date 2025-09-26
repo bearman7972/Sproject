@@ -1,0 +1,58 @@
+// Version: v134 - Quick setup for DeckCombat
+using UnityEngine;
+
+namespace Sproject
+{
+    [ExecuteInEditMode]
+    public class QuickSetup : MonoBehaviour
+    {
+        [ContextMenu("Setup DeckCombat UI")]
+        public void SetupDeckCombatUI()
+        {
+            Debug.Log("[QuickSetup] Setting up DeckCombat UI");
+            
+            // Find GameRoot
+            var gameRoot = GameObject.Find("GameRoot");
+            if (gameRoot == null)
+            {
+                Debug.LogError("[QuickSetup] GameRoot not found!");
+                return;
+            }
+            
+            // Add DeckCombatUI if missing
+            var deckUI = gameRoot.GetComponent<DeckCombatUI>();
+            if (deckUI == null)
+            {
+                Debug.Log("[QuickSetup] Adding DeckCombatUI to GameRoot");
+                deckUI = gameRoot.AddComponent<DeckCombatUI>();
+            }
+            
+            // Ensure Game component exists
+            var game = gameRoot.GetComponent<Game>();
+            if (game == null)
+            {
+                Debug.LogError("[QuickSetup] Game component missing on GameRoot!");
+                return;
+            }
+            
+            // Ensure CombatTester exists
+            var tester = gameRoot.GetComponent<CombatTester>();
+            if (tester == null)
+            {
+                Debug.Log("[QuickSetup] Adding CombatTester to GameRoot");
+                tester = gameRoot.AddComponent<CombatTester>();
+            }
+            
+            Debug.Log("[QuickSetup] Setup complete! Press F3 in play mode to test combat");
+        }
+        
+        void Start()
+        {
+            if (!Application.isPlaying)
+            {
+                SetupDeckCombatUI();
+                DestroyImmediate(this);
+            }
+        }
+    }
+}

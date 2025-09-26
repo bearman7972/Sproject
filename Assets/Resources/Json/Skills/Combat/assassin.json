@@ -1,0 +1,22 @@
+{
+  "id": "assassin",
+  "name": "암살자",
+  "tag": "combat",
+  "level": 1,
+  "description": "치명타 확률 +5%. 그림자 속의 일격.",
+  "triggers": [
+    {
+      "type": "onAttack",
+      "value": 0,
+      "chance": 20
+    }
+  ],
+  "effects": [
+    {
+      "type": "damage",
+      "target": "enemy",
+      "value": 1.5,
+      "duration": 0
+    }
+  ]
+}

@@ -1,0 +1,313 @@
+// Version: v91 - Fixed CardRevealType references
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Sproject
+{
+    public class CardRevealSystem
+    {
+        // 공개된 카드 정보
+        public class RevealedCard
+        {
+            public int slotIndex;
+            public BattleCard card;
+            public string reason; // 왜 공개되었는지
+            public bool isPlayerCard;
+        }
+        
+        // 현재 공개된 카드들
+        private List<RevealedCard> playerRevealedCards = new List<RevealedCard>();
+        private List<RevealedCard> monsterRevealedCards = new List<RevealedCard>();
+        
+        // 플레이어/몬스터의 부정특성
+        private List<NegativeTraitV84> playerNegativeTraits = new List<NegativeTraitV84>();
+        private List<NegativeTraitV84> monsterNegativeTraits = new List<NegativeTraitV84>();
+        
+        public List<RevealedCard> PlayerRevealedCards => playerRevealedCards;
+        public List<RevealedCard> MonsterRevealedCards => monsterRevealedCards;
+        
+        // 부정특성 초기화
+        public void InitializeTraits(List<string> playerTraitIds, List<string> monsterTraitIds)
+        {
+            playerNegativeTraits.Clear();
+            monsterNegativeTraits.Clear();
+            
+            // 플레이어 부정특성 로드
+            foreach (var traitId in playerTraitIds)
+            {
+                if (NegativeTraits.AllTraits.TryGetValue(traitId, out var trait))
+                {
+                    if (trait.type == TraitType.Player || trait.type == TraitType.Both)
+                    {
+                        playerNegativeTraits.Add(trait);
+                        Debug.Log($"플레이어 부정특성 적용: {trait.name}");
+                    }
+                }
+            }
+            
+            // 몬스터 부정특성 로드
+            foreach (var traitId in monsterTraitIds)
+            {
+                if (NegativeTraits.AllTraits.TryGetValue(traitId, out var trait))
+                {
+                    if (trait.type == TraitType.Monster || trait.type == TraitType.Both)
+                    {
+                        monsterNegativeTraits.Add(trait);
+                        Debug.Log($"몬스터 부정특성 적용: {trait.name}");
+                    }
+                }
+            }
+        }
+        
+        // 매 턴 시작시 카드 공개 처리
+        public void ProcessCardReveals(List<BattleCard> playerHand, List<BattleCard> monsterCards)
+        {
+            playerRevealedCards.Clear();
+            monsterRevealedCards.Clear();
+            
+            // 플레이어 부정특성에 의한 카드 공개 (몬스터가 볼 수 있음)
+            foreach (var trait in playerNegativeTraits)
+            {
+                ProcessPlayerTraitReveal(trait, playerHand);
+            }
+            
+            // 몬스터 부정특성에 의한 카드 공개 (플레이어가 볼 수 있음)
+            foreach (var trait in monsterNegativeTraits)
+            {
+                ProcessMonsterTraitReveal(trait, monsterCards, playerHand);
+            }
+        }
+        
+        // 플레이어 부정특성 처리
+        private void ProcessPlayerTraitReveal(NegativeTraitV84 trait, List<BattleCard> playerHand)
+        {
+            if (trait.effect == null) return;
+            
+            switch (trait.effect.cardRevealType)
+            {
+            case CardRevealTypeV90.FixedSlot:
+                    // 특정 슬롯 공개
+                    if (trait.effect.revealSlots != null)
+                    {
+                        foreach (var slot in trait.effect.revealSlots)
+                        {
+                            if (slot >= 0 && slot < playerHand.Count)
+                            {
+                                playerRevealedCards.Add(new RevealedCard
+                                {
+                                    slotIndex = slot,
+                                    card = playerHand[slot],
+                                    reason = trait.name,
+                                    isPlayerCard = true
+                                });
+                            }
+                        }
+                    }
+                    break;
+                    
+                case CardRevealTypeV90.ByType:
+                    // 특정 타입 카드 공개
+                    if (trait.effect.revealCardTypes != null)
+                    {
+                        for (int i = 0; i < playerHand.Count; i++)
+                        {
+                            if (trait.effect.revealCardTypes.Contains(playerHand[i].cardType.ToString()))
+                            {
+                                playerRevealedCards.Add(new RevealedCard
+                                {
+                                    slotIndex = i,
+                                    card = playerHand[i],
+                                    reason = trait.name,
+                                    isPlayerCard = true
+                                });
+                            }
+                        }
+                    }
+                    break;
+                    
+                case CardRevealTypeV90.Random:
+                    // 랜덤 카드 공개
+                    if (playerHand.Count > 0)
+                    {
+                        int randomSlot = Random.Range(0, playerHand.Count);
+                        playerRevealedCards.Add(new RevealedCard
+                        {
+                            slotIndex = randomSlot,
+                            card = playerHand[randomSlot],
+                            reason = trait.name,
+                            isPlayerCard = true
+                        });
+                    }
+                    break;
+                    
+                case CardRevealTypeV90.All:
+                    // 모든 카드 공개
+                    for (int i = 0; i < playerHand.Count; i++)
+                    {
+                        playerRevealedCards.Add(new RevealedCard
+                        {
+                            slotIndex = i,
+                            card = playerHand[i],
+                            reason = trait.name,
+                            isPlayerCard = true
+                        });
+                    }
+                    break;
+            }
+        }
+        
+        // 몬스터 부정특성 처리
+        private void ProcessMonsterTraitReveal(NegativeTraitV84 trait, List<BattleCard> monsterCards, List<BattleCard> playerHand)
+        {
+            if (trait.effect == null) return;
+            
+            switch (trait.effect.cardRevealType)
+            {
+                case CardRevealTypeV90.PlayerCard:
+                    // 플레이어 카드 공개 (몬스터가 플레이어 카드를 보는 능력)
+                    if (trait.effect.revealSlots != null)
+                    {
+                        foreach (var slot in trait.effect.revealSlots)
+                        {
+                            if (slot >= 0 && slot < playerHand.Count)
+                            {
+                                // 이 정보는 AI가 사용할 수 있음
+                                Debug.Log($"몬스터가 플레이어의 {slot+1}번째 카드를 봄: {playerHand[slot].name}");
+                            }
+                        }
+                    }
+                    break;
+                    
+                case CardRevealTypeV90.FixedSlot:
+                    // 몬스터 자신의 카드가 공개됨
+                    if (trait.effect.revealSlots != null)
+                    {
+                        foreach (var slot in trait.effect.revealSlots)
+                        {
+                            if (slot >= 0 && slot < monsterCards.Count)
+                            {
+                                monsterRevealedCards.Add(new RevealedCard
+                                {
+                                    slotIndex = slot,
+                                    card = monsterCards[slot],
+                                    reason = trait.name,
+                                    isPlayerCard = false
+                                });
+                            }
+                        }
+                    }
+                    break;
+                    
+                default:
+                    // 기타 몬스터 카드 공개 처리
+                    if (trait.effect.showNextAction)
+                    {
+                        // 다음 행동 미리보기
+                        if (monsterCards.Count > 0)
+                        {
+                            monsterRevealedCards.Add(new RevealedCard
+                            {
+                                slotIndex = 0,
+                                card = monsterCards[0],
+                                reason = "다음 행동 예측",
+                                isPlayerCard = false
+                            });
+                        }
+                    }
+                    break;
+            }
+        }
+        
+        // 카드가 공개되었는지 확인
+        public bool IsCardRevealed(bool isPlayer, int slotIndex)
+        {
+            if (isPlayer)
+            {
+                return playerRevealedCards.Any(r => r.slotIndex == slotIndex);
+            }
+            else
+            {
+                return monsterRevealedCards.Any(r => r.slotIndex == slotIndex);
+            }
+        }
+        
+        // 공개된 카드 정보 가져오기
+        public RevealedCard GetRevealedCard(bool isPlayer, int slotIndex)
+        {
+            if (isPlayer)
+            {
+                return playerRevealedCards.FirstOrDefault(r => r.slotIndex == slotIndex);
+            }
+            else
+            {
+                return monsterRevealedCards.FirstOrDefault(r => r.slotIndex == slotIndex);
+            }
+        }
+        
+        // AI용: 플레이어의 공개된 카드 정보
+        public List<RevealedCard> GetPlayerRevealedCardsForAI()
+        {
+            return new List<RevealedCard>(playerRevealedCards);
+        }
+        
+        // 부정특성에 의한 스탯 수정치 계산
+        public Dictionary<string, float> GetStatModifiers(bool isPlayer)
+        {
+            var modifiers = new Dictionary<string, float>();
+            var traits = isPlayer ? playerNegativeTraits : monsterNegativeTraits;
+            
+            foreach (var trait in traits)
+            {
+                if (trait.effect?.statModifiers != null)
+                {
+                    foreach (var mod in trait.effect.statModifiers)
+                    {
+                        if (modifiers.ContainsKey(mod.Key))
+                        {
+                            modifiers[mod.Key] += mod.Value;
+                        }
+                        else
+                        {
+                            modifiers[mod.Key] = mod.Value;
+                        }
+                    }
+                }
+            }
+            
+            return modifiers;
+        }
+        
+        // 특수 효과 확인
+        public bool HasSpecialEffect(bool isPlayer, string effectName)
+        {
+            var traits = isPlayer ? playerNegativeTraits : monsterNegativeTraits;
+            
+            foreach (var trait in traits)
+            {
+                if (trait.effect?.specialEffects != null && trait.effect.specialEffects.ContainsKey(effectName))
+                {
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+        
+        // 특수 효과 값 가져오기
+        public object GetSpecialEffectValue(bool isPlayer, string effectName)
+        {
+            var traits = isPlayer ? playerNegativeTraits : monsterNegativeTraits;
+            
+            foreach (var trait in traits)
+            {
+                if (trait.effect?.specialEffects != null && trait.effect.specialEffects.TryGetValue(effectName, out var value))
+                {
+                    return value;
+                }
+            }
+            
+            return null;
+        }
+    }
+}

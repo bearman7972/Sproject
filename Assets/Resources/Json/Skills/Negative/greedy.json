@@ -1,0 +1,9 @@
+{
+  "id": "greedy",
+  "name": "탐욕",
+  "tag": "negative",
+  "level": 1,
+  "description": "악명 +5. 끝없는 욕심.",
+  "triggers": [],
+  "effects": []
+}

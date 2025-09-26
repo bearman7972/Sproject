@@ -1,0 +1,49 @@
+v19 카드 전투 시스템 - Unity 재시작 필요
+
+[완료된 작업]
+1. 기존 CombatSystem/CombatUI 백업 처리
+2. 새로운 CardBattleSystem/CardBattleUI 생성
+3. 클래스명 충돌 해결:
+   - CombatCard → BattleCard
+   - CardType → BattleCardType
+4. Game.cs 통합 완료
+
+[Unity 재시작 가이드]
+1. Unity 에디터를 완전히 종료
+2. Unity Hub에서 프로젝트 다시 열기
+3. 콘솔 에러 확인
+4. 플레이 모드 실행
+
+[테스트 가이드]
+1. 메인 메뉴에서 Start 클릭
+2. 캐릭터 생성 완료
+3. F3 키 눌러 테스트 전투 시작
+4. 카드 클릭으로 사용 (에너지 확인)
+5. 턴 종료 버튼으로 턴 넘기기
+
+[카드 전투 특징]
+- 시작 덱 10장 (타격5, 방어4, 휴식1)
+- 매 턴 5장 드로우, 3 에너지
+- 장비/스킬이 카드 추가
+- 전투 승리 시 카드 보상
+- 덱 빌딩 요소
+
+[파일 구조]
+Assets/Scripts/Systems/
+  - CardBattleSystem.cs (메인 전투 로직)
+  - ❌ CombatSystem.cs (제거됨)
+  
+Assets/Scripts/UI/
+  - CardBattleUI.cs (카드 UI)
+  - ❌ CombatUI.cs (제거됨)
+
+Backup/ (백업 파일들)
+  - CombatSystem.cs.backup
+  - CombatUI.cs.backup
+
+[다음 단계]
+Unity 재시작 후:
+1. 컴파일 에러 없음 확인
+2. 게임 실행 테스트
+3. F3 전투 테스트
+4. 카드 효과 확인

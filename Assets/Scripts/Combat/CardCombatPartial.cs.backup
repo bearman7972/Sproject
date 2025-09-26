@@ -1,0 +1,96 @@
+// Version: v153 - CardCombatSystem partial for Game.cs
+using UnityEngine;
+using System.Collections;
+
+namespace Sproject
+{
+    // v153 - Partial class to add CardCombat functionality to Game.cs
+    public partial class Game : MonoBehaviour
+    {
+        // v153 - New CardCombat system (replaces DeckCombat)
+        public CardCombatSystem cardCombatSystem;
+        
+        // v153 - Start combat using CardCombatSystem
+        void StartCardCombat(Monster monster)
+        {
+            Debug.Log($"[v153] StartCardCombat with {monster.name}");
+            
+            // SimpleCombatStarter를 찾아서 사용
+            var combatStarter = FindObjectOfType<SimpleCombatStarter>();
+            if (combatStarter == null)
+            {
+                Debug.Log("[v153] Creating SimpleCombatStarter");
+                var starterGO = new GameObject("SimpleCombatStarter");
+                combatStarter = starterGO.AddComponent<SimpleCombatStarter>();
+                DontDestroyOnLoad(starterGO);
+            }
+            
+            // CardCombatSystem 초기화
+            if (cardCombatSystem == null)
+            {
+                var systemGO = GameObject.Find("CardCombatSystem");
+                if (systemGO == null)
+                {
+                    systemGO = new GameObject("CardCombatSystem");
+                    cardCombatSystem = systemGO.AddComponent<CardCombatSystem>();
+                    DontDestroyOnLoad(systemGO);
+                }
+                else
+                {
+                    cardCombatSystem = systemGO.GetComponent<CardCombatSystem>();
+                }
+            }
+            
+            // 시스템 초기화 (실제 플레이어 스탯 사용!)
+            cardCombatSystem.Initialize(player, inventorySystem);
+            
+            // 전투 시작
+            cardCombatSystem.StartCombat(monster);
+            
+            // UI 표시
+            combatStarter.StartRealCombat(cardCombatSystem, monster);
+            
+            // 스토리 UI 숨기기
+            if (gamePlayPanel != null)
+            {
+                gamePlayPanel.SetActive(false);
+                Debug.Log("[v153] Story panel hidden");
+            }
+            
+            // 전투 종료 콜백
+            cardCombatSystem.onCombatEnd = (defeatedMonster, victory) =>
+            {
+                Debug.Log($"[v153] Combat ended - Victory: {victory}");
+                
+                // 스토리 UI 복원
+                if (gamePlayPanel != null)
+                {
+                    gamePlayPanel.SetActive(true);
+                }
+                
+                // 전투 UI 제거
+                var combatCanvas = GameObject.Find("SimpleCombatCanvas");
+                if (combatCanvas != null)
+                {
+                    Destroy(combatCanvas);
+                }
+                
+                // 전투 결과 처리
+                if (victory)
+                {
+                    feedbackSystem?.ShowSuccess("전투 승리!");
+                    // 보상은 이미 CardCombatSystem에서 처리됨
+                }
+                else
+                {
+                    OnGameOver();
+                }
+                
+                // 다음 스토리
+                player.progress += 2;
+                storyEngine.ProcessChoice(0);
+                UpdateDisplay();
+            };
+        }
+    }
+}

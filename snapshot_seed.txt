@@ -1,0 +1,83 @@
+Version: v83
+Date: 2025-01-03
+
+## v83 - COMPILATION ERRORS FIXED
+
+### 주요 수정사항:
+
+1. **컴파일 에러 모두 해결**
+   - GameModels.cs의 중복 Condition 클래스 제거
+   - MissingClasses.cs에 누락된 클래스 정의 추가 (Story, Choice, Reward, AIBehavior, NegativeTraitV84 등)
+   - CardBattleUI.cs의 CardData → CardUIData로 이름 변경
+   - 백업 파일들 모두 .bak 확장자로 변경
+
+2. **프로젝트 설정 충돌 해결**
+   - UiCard-master/ProjectSettings/XRSettings.asset 제거 (충돌 파일)
+   - global game manager 에러 해결
+
+3. **UI 패널 구조 정리**
+   - UIRoot 생성하여 모든 패널 하위 정리
+   - MainMenuPanel (Active)
+   - CharacterCreationPanel (Inactive)
+   - StoryPanel (Inactive)
+   - CombatPanel (Inactive)
+   - UIPanelManager.cs 추가 (패널 전환 관리)
+
+4. **카메라 설정 완료**
+   - Orthographic 모드
+   - Size 5.4 고정
+   - Position (0, 0, -10)
+   - 배경색 Dark Blue
+
+5. **Content Editor 시스템**
+   - Unity Editor 툴로 몬스터/스토리/아이템/스킬 추가
+   - 메뉴: Sproject/Content Editor
+
+6. **Performance Optimizer**
+   - 캐싱 시스템
+   - 오브젝트 풀링
+   - UI 업데이트 배칭
+   - FPS 모니터
+
+## 수동 작업 필요:
+1. Unity 완전 종료 후 재실행
+2. Project 열기
+3. 컴파일 완료 확인
+4. GameRoot에 UIPanelManager 컴포넌트 추가
+
+## 미구현 기능 리스트
+   
+**구현 완료 (96%):**
+- ✅ 메인 메뉴 & UI 시스템
+- ✅ 캐릭터 생성 (출신/성격/정령)
+- ✅ 스토리 엔진 (Short/Sub/Main)
+- ✅ 카드 배틀 시스템
+- ✅ 인벤토리 & 상인
+- ✅ 세이브/로드
+- ✅ 엔딩/점수 계산
+- ✅ 도감 시스템
+- ✅ 업적 시스템
+- ✅ 랭킹 시스템
+- ✅ 몬스터 AI
+- ✅ 전투 애니메이션
+- ✅ 크리티컬 존 시스템
+- ✅ 카드 공개 시스템
+- ✅ 플레이어 특성 시스템
+- ✅ 스킬 레벨업 시스템
+- ✅ 특성 전투 효과
+- ✅ 콘텐츠 에디터
+- ✅ 최적화 시스템
+- ✅ UI 패널 구조화
+- ✅ 컴파일 에러 해결
+
+**미구현/개선 필요 (4%):**
+- ❌ 성격/정령 실제 효과 적용
+- ❌ Fame/Infamy 타이틀 시스템
+- ❌ 아이템 드롭/루팅
+- ❌ 사운드 시스템
+- ❌ 튜토리얼 가이드
+
+## Next: v84
+- Fame/Infamy 타이틀 시스템 구현
+- 아이템 드롭/루팅 메커니즘
+- 성격/정령 효과 구현

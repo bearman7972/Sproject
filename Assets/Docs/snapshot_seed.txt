@@ -1,0 +1,21 @@
+=== START v259 @ 2025-01-28 17:30 ===
+Scope: 전투 시스템 P0 치명 버그 수정 (5개)
+GDD: v2025-01-28 Rev.3 checked
+Files: CardCombatUI.cs, CardSlot.cs, SlotManager.cs, CardView.cs
+Priority: P0 (진행 막는 치명 이슈)
+---
+P0-01: 카드 소실 - 슬롯 교체/회수 시 카드 사라짐
+P0-02: 유령 슬롯 - 슬롯 점유 상태 불일치
+P0-03: 해결 중 조작 - 전투 해결 중에도 카드 이동 가능
+P0-04: 결과 화면 없음 - F5 키 강요
+P0-05: BATTLE 검증 누락 - 유효하지 않은 상태에서도 전투 진행
+---
+=== END v259 @ 2025-01-28 18:00 ===
+Result: OK
+PlayTest: Manual test required
+Changed:
+- SlotManager.cs: 카드 교체/회수 로직, 잠금 상태, 유효성 검증
+- CombatStateController.cs: 전투 단계 관리, 결과/보상 화면
+- Game.cs: F키 개발자 키 제거
+- CardCombatUI.cs: 카드 회수 콜백 처리 (불완전)
+===

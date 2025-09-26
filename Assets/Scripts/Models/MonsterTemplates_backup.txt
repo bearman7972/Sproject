@@ -1,0 +1,72 @@
+// Version: v91 - Added MonsterTemplates helper class
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Sproject
+{
+    // v91 - Helper class for accessing monster templates
+    public static class MonsterTemplates
+    {
+        // Default monster templates for testing
+        private static Dictionary<string, MonsterTemplate> defaultTemplates = new Dictionary<string, MonsterTemplate>
+        {
+            ["orc_warrior"] = new MonsterTemplate
+            {
+                id = "orc_warrior",
+                name = "Orc Warrior",
+                cpRange = new Vector2Int(50, 100),
+                description = "A fierce orc warrior",
+                cp = 75,
+                hp = 50,
+                attack = 12,
+                defense = 8,
+                aiProfile = "aggressive"
+            },
+            ["goblin_scout"] = new MonsterTemplate
+            {
+                id = "goblin_scout",
+                name = "Goblin Scout",
+                cpRange = new Vector2Int(20, 40),
+                description = "A sneaky goblin scout",
+                cp = 30,
+                hp = 25,
+                attack = 8,
+                defense = 4,
+                aiProfile = "balanced"
+            },
+            ["skeleton_warrior"] = new MonsterTemplate
+            {
+                id = "skeleton_warrior",
+                name = "Skeleton Warrior",
+                cpRange = new Vector2Int(40, 80),
+                description = "An undead warrior",
+                cp = 60,
+                hp = 40,
+                attack = 10,
+                defense = 6,
+                aiProfile = "defensive"
+            }
+        };
+        
+        public static MonsterTemplate GetMonster(string id)
+        {
+            // First check KoreanMonsters templates
+            if (KoreanMonsters.Templates.ContainsKey(id))
+            {
+                return KoreanMonsters.Templates[id];
+            }
+            
+            // Then check default templates
+            if (defaultTemplates.ContainsKey(id))
+            {
+                return defaultTemplates[id];
+            }
+            
+            // Return a default monster if not found
+            Debug.LogWarning($"Monster template '{id}' not found, returning default orc");
+            return defaultTemplates["orc_warrior"];
+        }
+    }
+    
+    // v91 - Removed duplicate definitions (now in TraitSystem.cs)
+}

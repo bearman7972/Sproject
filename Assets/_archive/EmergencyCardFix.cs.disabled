@@ -1,0 +1,284 @@
+// Version: v85 - Emergency Card Fix (DISABLED)
+#if FALSE  // v116: 비활성화 - CardHandManager와 충돌
+using UnityEngine;
+using UnityEngine.UI;
+using System.Collections;
+
+namespace Sproject
+{
+    public class EmergencyCardFix : MonoBehaviour
+    {
+        void Start()
+        {
+            Debug.Log("[v85] EmergencyCardFix started");
+            StartCoroutine(FixCardsDelayed());
+        }
+        
+        IEnumerator FixCardsDelayed()
+        {
+            yield return new WaitForSeconds(0.5f);
+            
+            Debug.Log("[v85] Looking for combat UI...");
+            
+            // Find Canvas
+            var canvas = GameObject.Find("Canvas");
+            if (canvas == null)
+            {
+                Debug.LogError("[v85] Canvas not found!");
+                yield break;
+            }
+            
+            // Find or create CombatPanel
+            var combatPanel = canvas.transform.Find("CombatPanel");
+            if (combatPanel == null)
+            {
+                Debug.Log("[v85] Creating CombatPanel");
+                combatPanel = CreateCombatPanel(canvas);
+            }
+            
+            // Find card hand container
+            var handContainer = combatPanel.Find("CardHandContainer");
+            if (handContainer == null)
+            {
+                Debug.Log("[v85] Creating CardHandContainer");
+                handContainer = CreateCardHandContainer(combatPanel);
+            }
+            
+            // Create cards
+            Debug.Log("[v85] Creating 5 cards");
+            for (int i = 0; i < 5; i++)
+            {
+                CreateCard(handContainer, i);
+            }
+            
+            // Create slots if missing
+            CreateSlots(combatPanel);
+        }
+        
+        Transform CreateCombatPanel(GameObject canvas)
+        {
+            var panel = new GameObject("CombatPanel");
+            panel.transform.SetParent(canvas.transform, false);
+            
+            var image = panel.AddComponent<Image>();
+            image.color = new Color(0.1f, 0.1f, 0.15f, 0.95f);
+            
+            var rect = panel.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            
+            return panel.transform;
+        }
+        
+        Transform CreateCardHandContainer(Transform panel)
+        {
+            var container = new GameObject("CardHandContainer");
+            container.transform.SetParent(panel, false);
+            
+            var rect = container.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.15f, 0.14f);
+            rect.anchorMax = new Vector2(0.85f, 0.32f);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            
+            var layout = container.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = 10;
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = true;
+            
+            return container.transform;
+        }
+        
+        void CreateCard(Transform parent, int index)
+        {
+            var card = new GameObject($"Card_{index}");
+            card.transform.SetParent(parent, false);
+            
+            // Background
+            var image = card.AddComponent<Image>();
+            Color[] colors = { 
+                new Color(0.8f, 0.2f, 0.2f, 0.9f),  // Red
+                new Color(0.2f, 0.4f, 0.8f, 0.9f),  // Blue
+                new Color(0.2f, 0.8f, 0.4f, 0.9f),  // Green
+                new Color(0.8f, 0.8f, 0.2f, 0.9f),  // Yellow
+                new Color(0.8f, 0.2f, 0.8f, 0.9f)   // Magenta
+            };
+            image.color = colors[index % colors.Length];
+            
+            // Size
+            var rect = card.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(110, 150);
+            
+            var layoutElement = card.AddComponent<LayoutElement>();
+            layoutElement.preferredWidth = 110;
+            layoutElement.preferredHeight = 150;
+            
+            // Card content
+            var textObj = new GameObject("Text");
+            textObj.transform.SetParent(card.transform, false);
+            
+            var textRect = textObj.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(5, 5);
+            textRect.offsetMax = new Vector2(-5, -5);
+            
+            var text = textObj.AddComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            
+            string[] cardTypes = { "⚔️ 공격", "🛡️ 방어", "✨ 특수", "💫 마법", "🔥 화염" };
+            text.text = $"{cardTypes[index]}\n\n카드 {index + 1}\n\n데미지: {5 + index}\n방어: {3 + index}\n\n<size=10>클릭하여\n배치</size>";
+            text.fontSize = 12;
+            text.color = Color.white;
+            text.alignment = TextAnchor.MiddleCenter;
+            
+            // Outline for visibility
+            var outline = card.AddComponent<Outline>();
+            outline.effectColor = Color.black;
+            outline.effectDistance = new Vector2(2, 2);
+            
+            // Button
+            var button = card.AddComponent<Button>();
+            int capturedIndex = index;
+            GameObject capturedCard = card;
+            
+            button.onClick.AddListener(() => {
+                Debug.Log($"[v85] Card {capturedIndex + 1} clicked!");
+                MoveCardToSlot(capturedCard, capturedIndex);
+            });
+            
+            // Hover effect
+            var btnColors = button.colors;
+            btnColors.normalColor = Color.white;
+            btnColors.highlightedColor = new Color(1f, 1f, 0.5f, 1f);
+            btnColors.pressedColor = new Color(0.5f, 1f, 0.5f, 1f);
+            button.colors = btnColors;
+        }
+        
+        void CreateSlots(Transform panel)
+        {
+            // Create player slots
+            for (int i = 0; i < 3; i++)
+            {
+                var slotName = $"PlayerSlot{i}";
+                if (panel.Find(slotName) == null)
+                {
+                    var slot = new GameObject(slotName);
+                    slot.transform.SetParent(panel, false);
+                    
+                    var image = slot.AddComponent<Image>();
+                    image.color = new Color(0.2f, 0.4f, 0.2f, 0.3f);
+                    
+                    var rect = slot.GetComponent<RectTransform>();
+                    float xPos = 0.25f + (i * 0.25f);
+                    rect.anchorMin = new Vector2(xPos - 0.08f, 0.34f);
+                    rect.anchorMax = new Vector2(xPos + 0.08f, 0.51f);
+                    rect.offsetMin = Vector2.zero;
+                    rect.offsetMax = Vector2.zero;
+                    
+                    // Label
+                    var labelObj = new GameObject("Label");
+                    labelObj.transform.SetParent(slot.transform, false);
+                    
+                    var labelText = labelObj.AddComponent<Text>();
+                    labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    labelText.text = $"P{i + 1}";
+                    labelText.fontSize = 14;
+                    labelText.color = new Color(0.8f, 1f, 0.8f, 0.8f);
+                    labelText.alignment = TextAnchor.UpperCenter;
+                    
+                    var labelRect = labelObj.GetComponent<RectTransform>();
+                    labelRect.anchorMin = new Vector2(0, 0.85f);
+                    labelRect.anchorMax = new Vector2(1, 1);
+                    labelRect.offsetMin = Vector2.zero;
+                    labelRect.offsetMax = Vector2.zero;
+                }
+            }
+        }
+        
+        int placedCards = 0;
+        
+        void MoveCardToSlot(GameObject card, int cardIndex)
+        {
+            if (placedCards >= 3)
+            {
+                Debug.Log("[v85] Already placed 3 cards");
+                return;
+            }
+            
+            var combatPanel = GameObject.Find("CombatPanel");
+            if (combatPanel == null) return;
+            
+            var slotName = $"PlayerSlot{placedCards}";
+            var slot = combatPanel.transform.Find(slotName);
+            
+            if (slot != null)
+            {
+                Debug.Log($"[v85] Moving card {cardIndex + 1} to {slotName}");
+                
+                // Move card to slot
+                card.transform.SetParent(slot, false);
+                
+                // Resize to fit slot
+                var rect = card.GetComponent<RectTransform>();
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+                
+                // Disable layout element
+                var layoutElement = card.GetComponent<LayoutElement>();
+                if (layoutElement != null)
+                    Destroy(layoutElement);
+                
+                // Disable button
+                var button = card.GetComponent<Button>();
+                if (button != null)
+                    button.interactable = false;
+                
+                placedCards++;
+                
+                // Update info text
+                UpdatePlacementInfo();
+            }
+        }
+        
+        void UpdatePlacementInfo()
+        {
+            var combatPanel = GameObject.Find("CombatPanel");
+            if (combatPanel == null) return;
+            
+            var infoText = combatPanel.transform.Find("PlacedCardsInfo");
+            if (infoText == null)
+            {
+                // Create info text
+                var infoObj = new GameObject("PlacedCardsInfo");
+                infoObj.transform.SetParent(combatPanel.transform, false);
+                
+                var text = infoObj.AddComponent<Text>();
+                text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                text.fontSize = 14;
+                text.color = Color.white;
+                text.alignment = TextAnchor.MiddleCenter;
+                
+                var rect = infoObj.GetComponent<RectTransform>();
+                rect.anchorMin = new Vector2(0.3f, 0.31f);
+                rect.anchorMax = new Vector2(0.7f, 0.33f);
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+                
+                infoText = infoObj.transform;
+            }
+            
+            var textComponent = infoText.GetComponent<Text>();
+            if (textComponent != null)
+            {
+                textComponent.text = $"배치된 카드: {placedCards}/3";
+            }
+        }
+    }
+}
+#endif  // DISABLED

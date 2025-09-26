@@ -1,0 +1,115 @@
+// Version: v148 - Minimal Combat Test
+using UnityEngine;
+
+namespace Sproject
+{
+    public class MinimalCombatTest : MonoBehaviour
+    {
+        void Start()
+        {
+            Debug.Log("[MinimalCombatTest] === STARTING ===");
+            Invoke("ShowTestButton", 1f);
+        }
+        
+        void ShowTestButton()
+        {
+            Debug.Log("[MinimalCombatTest] Creating test button");
+            
+            // 기존 Canvas 사용 또는 생성
+            var canvas = GameObject.Find("Canvas");
+            if (canvas == null)
+            {
+                Debug.LogError("[MinimalCombatTest] No Canvas found!");
+                return;
+            }
+            
+            // 테스트 버튼만 생성
+            var btn = new GameObject("TestCombatBtn");
+            btn.transform.SetParent(canvas.transform, false);
+            
+            var rect = btn.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(300, 100);
+            
+            var img = btn.AddComponent<UnityEngine.UI.Image>();
+            img.color = Color.red;
+            
+            var button = btn.AddComponent<UnityEngine.UI.Button>();
+            button.onClick.AddListener(() => {
+                Debug.Log("[MinimalCombatTest] BUTTON CLICKED!");
+                TestDeckCombat();
+            });
+            
+            // 버튼 텍스트
+            var txtObj = new GameObject("Text");
+            txtObj.transform.SetParent(btn.transform, false);
+            var txt = txtObj.AddComponent<UnityEngine.UI.Text>();
+            txt.text = "DECK COMBAT TEST";
+            txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            txt.fontSize = 30;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.color = Color.white;
+            
+            var txtRect = txtObj.GetComponent<RectTransform>();
+            txtRect.anchorMin = Vector2.zero;
+            txtRect.anchorMax = Vector2.one;
+            
+            Debug.Log("[MinimalCombatTest] Button created!");
+        }
+        
+        void TestDeckCombat()
+        {
+            Debug.Log("[MinimalCombatTest] === TESTING DECK COMBAT ===");
+            
+            // 1. 플레이어 생성
+            var player = new PlayerState();
+            player.name = "Test Player";
+            player.HP = 20;
+            player.level = 1;
+            Debug.Log($"[MinimalCombatTest] Player created: {player.name}");
+            
+            // 2. 몬스터 생성
+            var monster = new Monster 
+            {
+                name = "Test Goblin",
+                hp = 15,
+                currentHP = 15,
+                cp = 10
+            };
+            Debug.Log($"[MinimalCombatTest] Monster created: {monster.name}");
+            
+            // 3. DeckCombatSystem 생성
+            var combatSystem = new DeckCombatSystem(player, new InventorySystem());
+            Debug.Log("[MinimalCombatTest] DeckCombatSystem created");
+            
+            // 4. DeckCombatUI 찾기/생성
+            var combatUI = GetComponent<DeckCombatUI>();
+            if (combatUI == null)
+            {
+                Debug.Log("[MinimalCombatTest] Adding DeckCombatUI component");
+                combatUI = gameObject.AddComponent<DeckCombatUI>();
+            }
+            
+            // 5. 전투 시작
+            Debug.Log("[MinimalCombatTest] Starting combat...");
+            combatSystem.StartCombat(monster, null);
+            combatUI.InitializeCombat(combatSystem);
+            
+            Debug.Log("[MinimalCombatTest] === COMBAT STARTED ===");
+            
+            // 버튼 숨기기
+            var btn = GameObject.Find("TestCombatBtn");
+            if (btn != null) btn.SetActive(false);
+        }
+        
+        void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.F12))
+            {
+                Debug.Log("[MinimalCombatTest] F12 pressed - forcing combat test");
+                TestDeckCombat();
+            }
+        }
+    }
+}

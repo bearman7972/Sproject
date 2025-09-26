@@ -1,0 +1,292 @@
+// Version: v91 - Temporarily disabled for compilation
+using UnityEngine;
+
+namespace Sproject
+{
+    public class TestCombatSetup : MonoBehaviour
+    {
+        void Start()
+        {
+            Debug.Log("TestCombatSetup: Temporarily disabled");
+        }
+    }
+}
+/* Original code temporarily disabled
+// Version: v83 - Test Combat Setup
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Sproject
+{
+    public class TestCombatSetup : MonoBehaviour
+    {
+        [Header("Test Settings")]
+        public bool enableTestMode = true;
+        public string testMonsterId = "orc_warrior";
+        public string playerNegativeTrait = "transparent_hand_1";
+        
+        [Header("UI References")]
+        public Button testBattleButton;
+        public Text statusText;
+        
+        private Game game;
+        private CardBattleSystem battleSystem;
+        
+        void Start()
+        {
+            if (!enableTestMode) return;
+            
+            game = FindFirstObjectByType<Game>();
+            if (game == null)
+            {
+                Debug.LogError("[TestCombat] Game not found!");
+                return;
+            }
+            
+            // 플레이어 HP 회복
+            if (game.CurrentPlayer != null && game.CurrentPlayer.HP <= 0)
+            {
+                game.CurrentPlayer.HP = 20;
+                Debug.Log("[TestCombat] Player HP restored to 20");
+            }
+            
+            // 테스트 버튼 생성
+            CreateTestUI();
+            
+            // 플레이어에게 부정특성 추가 (테스트용)
+            ApplyTestTraits();
+        }
+        
+        void CreateTestUI()
+        {
+            // 테스트 버튼이 없으면 동적 생성
+            if (testBattleButton == null)
+            {
+                GameObject canvas = GameObject.Find("Canvas");
+                if (canvas == null)
+                {
+                    canvas = new GameObject("Canvas");
+                    canvas.AddComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+                    canvas.AddComponent<CanvasScaler>();
+                    canvas.AddComponent<GraphicRaycaster>();
+                }
+                
+                GameObject buttonObj = new GameObject("TestBattleButton");
+                buttonObj.transform.SetParent(canvas.transform, false);
+                
+                RectTransform rect = buttonObj.AddComponent<RectTransform>();
+                rect.anchorMin = new Vector2(1, 1);
+                rect.anchorMax = new Vector2(1, 1);
+                rect.pivot = new Vector2(1, 1);
+                rect.anchoredPosition = new Vector2(-20, -20);
+                rect.sizeDelta = new Vector2(200, 50);
+                
+                Image bg = buttonObj.AddComponent<Image>();
+                bg.color = new Color(0.2f, 0.8f, 0.2f);
+                
+                testBattleButton = buttonObj.AddComponent<Button>();
+                
+                GameObject textObj = new GameObject("Text");
+                textObj.transform.SetParent(buttonObj.transform, false);
+                Text text = textObj.AddComponent<Text>();
+                text.text = "TEST BATTLE";
+                text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                text.fontSize = 20;
+                text.color = Color.white;
+                text.alignment = TextAnchor.MiddleCenter;
+                
+                RectTransform textRect = text.GetComponent<RectTransform>();
+                textRect.anchorMin = Vector2.zero;
+                textRect.anchorMax = Vector2.one;
+                textRect.sizeDelta = Vector2.zero;
+                textRect.offsetMin = Vector2.zero;
+                textRect.offsetMax = Vector2.zero;
+            }
+            
+            // 상태 텍스트
+            if (statusText == null)
+            {
+                GameObject canvas = testBattleButton.transform.parent.gameObject;
+                
+                GameObject statusObj = new GameObject("TestStatusText");
+                statusObj.transform.SetParent(canvas.transform, false);
+                
+                RectTransform rect = statusObj.AddComponent<RectTransform>();
+                rect.anchorMin = new Vector2(1, 1);
+                rect.anchorMax = new Vector2(1, 1);
+                rect.pivot = new Vector2(1, 1);
+                rect.anchoredPosition = new Vector2(-20, -80);
+                rect.sizeDelta = new Vector2(400, 200);
+                
+                statusText = statusObj.AddComponent<Text>();
+                statusText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                statusText.fontSize = 14;
+                statusText.color = Color.yellow;
+                statusText.alignment = TextAnchor.UpperRight;
+            }
+            
+            // 버튼 클릭 이벤트
+            testBattleButton.onClick.RemoveAllListeners();
+            testBattleButton.onClick.AddListener(StartTestBattle);
+            
+            UpdateStatus();
+        }
+        
+        void ApplyTestTraits()
+        {
+            if (game.CurrentPlayer == null) return;
+            
+            // 플레이어에게 테스트용 부정특성 추가
+            if (!string.IsNullOrEmpty(playerNegativeTrait))
+            {
+                if (!game.CurrentPlayer.skills.Contains(playerNegativeTrait))
+                {
+                    game.CurrentPlayer.skills.Add(playerNegativeTrait);
+                    Debug.Log($"[TestCombat] Added negative trait to player: {playerNegativeTrait}");
+                }
+            }
+            
+            UpdateStatus();
+        }
+        
+        void StartTestBattle()
+        {
+            if (game == null || game.CurrentPlayer == null)
+            {
+                Debug.LogError("[TestCombat] Game or Player not ready!");
+                return;
+            }
+            
+            // 몬스터 데이터 가져오기
+            var monsterData = MonsterTemplates.GetMonster(testMonsterId);
+            
+            // Monster 객체로 변환 (생성자 사용)
+            Monster testMonster = new Monster(monsterData);
+            
+            // 테스트용 부정특성 정보 로그
+            Debug.Log($"[TestCombat] Starting battle with {testMonster.name}");
+            Debug.Log($"[TestCombat] Monster traits: {string.Join(", ", monsterData.negativeTraits)}");
+            Debug.Log($"[TestCombat] Player traits: {playerNegativeTrait}");
+            
+            // 전투 시작
+            if (game.cardBattleSystem == null)
+            {
+                game.cardBattleSystem = new CardBattleSystem(game.CurrentPlayer, game.inventorySystem);
+            }
+            
+            // 부정특성은 이미 Monster 생성자에서 처리됨
+            
+            game.cardBattleSystem.StartCombat(testMonster);
+            
+            // UI 전환
+            var battleUI = FindFirstObjectByType<CardBattleUI>();
+            if (battleUI == null)
+            {
+                Debug.LogError("[TestCombat] CardBattleUI not found! Creating new one...");
+                var gameRoot = GameObject.Find("GameRoot");
+                if (gameRoot == null)
+                {
+                    gameRoot = game.gameObject;
+                }
+                battleUI = gameRoot.AddComponent<CardBattleUI>();
+            }
+            
+            Debug.Log($"[TestCombat] CardBattleUI found/created: {battleUI != null}");
+            
+            if (battleUI != null)
+            {
+                battleUI.gameObject.SetActive(true);
+                battleUI.SetupBattle(game.cardBattleSystem);
+                battleUI.StartCombat(testMonster);  // Monster 전달
+                
+                Debug.Log($"[TestCombat] Battle started. Hand count: {game.cardBattleSystem.Hand.Count}");
+                
+                // 카드 공개 상태 표시
+                ShowCardRevealStatus(battleUI);
+            }
+            else
+            {
+                Debug.LogError("[TestCombat] Failed to create CardBattleUI!");
+            }
+            
+            UpdateStatus();
+        }
+        
+        void ShowCardRevealStatus(CardBattleUI battleUI)
+        {
+            string status = "=== CARD REVEAL STATUS ===\n";
+            
+            // 플레이어 부정특성 확인
+            if (NegativeTraits.AllTraits.ContainsKey(playerNegativeTrait))
+            {
+                var trait = NegativeTraits.AllTraits[playerNegativeTrait];
+                status += $"Player: {trait.name}\n";
+                status += $"  Effect: {trait.description}\n";
+                
+                if (trait.effect.revealSlots != null)
+                {
+                    status += $"  Revealed slots: {string.Join(", ", trait.effect.revealSlots)}\n";
+                }
+            }
+            
+            // 몬스터 부정특성 확인
+            var monsterData = MonsterTemplates.GetMonster(testMonsterId);
+            foreach (var traitId in monsterData.negativeTraits)
+            {
+                if (NegativeTraits.AllTraits.ContainsKey(traitId))
+                {
+                    var trait = NegativeTraits.AllTraits[traitId];
+                    status += $"Monster: {trait.name}\n";
+                    status += $"  Effect: {trait.description}\n";
+                    
+                    if (trait.effect.revealSlots != null)
+                    {
+                        status += $"  Can see player slots: {string.Join(", ", trait.effect.revealSlots)}\n";
+                    }
+                }
+            }
+            
+            Debug.Log(status);
+            UpdateStatus(status);
+        }
+        
+        void UpdateStatus(string additionalInfo = "")
+        {
+            if (statusText == null) return;
+            
+            string status = "<b>TEST MODE ACTIVE</b>\n";
+            status += $"Monster: {testMonsterId}\n";
+            status += $"Player Trait: {playerNegativeTrait}\n";
+            
+            if (game?.CurrentPlayer != null)
+            {
+                status += $"\nPlayer Stats:\n";
+                status += $"HP: {game.CurrentPlayer.HP}/{20 + game.CurrentPlayer.CON/3}\n";
+                status += $"Level: {game.CurrentPlayer.level}\n";
+                status += $"Gold: {game.CurrentPlayer.gold}\n";
+            }
+            
+            if (!string.IsNullOrEmpty(additionalInfo))
+            {
+                status += $"\n{additionalInfo}";
+            }
+            
+            statusText.text = status;
+        }
+        
+        public void SetTestMonster(string monsterId)
+        {
+            testMonsterId = monsterId;
+            UpdateStatus();
+        }
+        
+        public void SetPlayerTrait(string traitId)
+        {
+            playerNegativeTrait = traitId;
+            ApplyTestTraits();
+        }
+    }
+}
+*/

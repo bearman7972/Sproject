@@ -1,0 +1,60 @@
+// Version: v244 - Combat Scene Force Loader
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Sproject
+{
+    /// <summary>
+    /// CombatScene 강제 로더 - 빈 화면 문제 해결
+    /// </summary>
+    public class CombatSceneForceLoader : MonoBehaviour
+    {
+        void Awake()
+        {
+            Debug.Log("[ForceLoader] Awake - Checking scene");
+            
+            if (SceneManager.GetActiveScene().name == "CombatScene")
+            {
+                Debug.Log("[ForceLoader] CombatScene detected - Force creating UI");
+                ForceCreateCombatUI();
+            }
+        }
+        
+        void ForceCreateCombatUI()
+        {
+            // CombatUIForcer가 자동으로 실행됨
+            Debug.Log("[ForceLoader] CombatUIForcer will handle UI creation");
+            
+            // 이 로더는 삭제
+            Destroy(gameObject);
+        }
+    }
+    
+    /// <summary>
+    /// 씬 로드 시 자동 실행
+    /// </summary>
+    [DefaultExecutionOrder(-100)]  // 다른 스크립트보다 먼저 실행
+    public class CombatSceneAutoStarter : MonoBehaviour
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void OnSceneLoaded()
+        {
+            SceneManager.sceneLoaded += HandleSceneLoaded;
+        }
+        
+        static void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name == "CombatScene")
+            {
+                Debug.Log("[AutoStarter] CombatScene loaded - Creating force loader");
+                
+                // 로더 오브젝트 생성
+                var loader = new GameObject("_CombatForceLoader");
+                loader.AddComponent<CombatSceneForceLoader>();
+                
+                // 이벤트 해제 (중복 방지)
+                SceneManager.sceneLoaded -= HandleSceneLoaded;
+            }
+        }
+    }
+}

@@ -1,0 +1,960 @@
+// Version: v84 - Clean Rebuild of Deck Combat System
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Sproject
+{
+    // Monster Trait
+    [System.Serializable]
+    public class MonsterTrait
+    {
+        public string id;
+        public string name;
+        public string icon;
+        public string description;
+    }
+    // Combat Card Types
+    public enum KoreanCardType
+    {
+        Attack,
+        Defense,
+        Evade,
+        Crush,
+        Magic,
+        Curse,
+        Trick,
+        Heal,
+        Drain,
+        Poison,
+        Stun,
+        Berserk,
+        Shield,
+        PercentDamage
+    }
+    
+    // Combat Card
+    [System.Serializable]
+    public class CombatCard
+    {
+        public string id;
+        public KoreanCardType type;
+        public string name;
+        public string icon;
+        public int damage;
+        public int defense;
+        public float successRate;
+        public string description;
+        public int energyCost = 1;
+        public List<CardEffect> effects = new List<CardEffect>();
+    }
+    
+    // Card Effect
+    [System.Serializable]
+    public class CardEffect
+    {
+        public string type;
+        public float value;
+        public int duration;
+        public string target;
+    }
+    
+    // Negative Trait Enum
+    public enum NegativeTrait
+    {
+        TransparentHand,
+        PredictableNext,
+        LoudAttacker,
+        ObviousDefender,
+        ShowStrongest
+    }
+    
+    // Combat Phase
+    public enum CombatPhase
+    {
+        Preparation,
+        Drawing,
+        Placement,
+        Resolution,
+        TurnEnd
+    }
+    
+    // Main Deck Combat System
+    public class DeckCombatSystem
+    {
+        // Core references
+        private PlayerState player;
+        private Monster currentMonster;
+        private MonsterTemplate monsterTemplate;
+        
+        // Combat State
+        private bool isInCombat = false;
+        private float combatTime = 0f;
+        private int currentTurn = 0;
+        private CombatPhase currentPhase = CombatPhase.Preparation;
+        private float resolutionTimer = 0f;
+        
+        // CP System
+        private int playerCP;
+        private int monsterCP;
+        private float winProbability;
+        
+        // Combat Stats
+        private CombatStats playerStats;
+        private CombatStats monsterStats;
+        
+        // HP System
+        private int playerMaxHP;
+        private int playerCurrentHP;
+        private int monsterMaxHP;
+        private int monsterCurrentHP;
+        
+        // Card System
+        private List<CombatCard> playerDeck = new List<CombatCard>();
+        private List<CombatCard> monsterDeck = new List<CombatCard>();
+        private CombatCard[] playerCards = new CombatCard[3];
+        private CombatCard[] monsterCards = new CombatCard[3];
+        
+        // Energy System
+        private int playerEnergy = 0;
+        private int maxEnergy = 4;
+        private int monsterEnergy = 0;
+        
+        // Critical Zone
+        private int criticalZone = -1;
+        
+        // Card Reveal (Negative Traits)
+        private List<NegativeTrait> playerNegativeTraits = new List<NegativeTrait>();
+        private List<NegativeTrait> monsterNegativeTraits = new List<NegativeTrait>();
+        private List<int> revealedPlayerSlots = new List<int>();
+        private List<int> revealedMonsterSlots = new List<int>();
+        
+        // Combat Results
+        private List<CombatResult> combatResults = new List<CombatResult>();
+        private bool playerWon = false;
+        private int totalDamageDealt = 0;
+        private int totalDamageTaken = 0;
+        
+        // Events
+        public delegate void CombatStarted();
+        public event CombatStarted OnCombatStarted;
+        
+        public delegate void LogMessage(string message, UnityEngine.Color color);
+        public event LogMessage LogUpdate;
+        
+        public delegate void TurnStarted(int turnNumber);
+        public event TurnStarted OnTurnStarted;
+        
+        public delegate void CardPlayedWithSlot(bool isPlayer, CombatCard card, int slot);
+        public event CardPlayedWithSlot OnCardPlayed;
+        
+        public delegate void CardPlayedSimple(CombatCard card, bool isPlayer);
+        public event CardPlayedSimple CardPlayed;
+        
+        public delegate void DamageDealt(bool toPlayer, int damage);
+        public event DamageDealt OnDamageDealt;
+        
+        public delegate void CombatEndedDetailed(bool victory, int exp, int gold, List<string> drops);
+        public event CombatEndedDetailed CombatEnded;
+        
+        public delegate void CombatEndedSimple(bool playerWon);
+        public event CombatEndedSimple OnCombatEnded;
+        
+        public delegate void PhaseChangedHandler(CombatPhase phase);
+        public event PhaseChangedHandler OnPhaseChanged;
+        public event PhaseChangedHandler PhaseChanged;
+        
+        public delegate void EnergyChanged(bool isPlayer, int energy);
+        public event EnergyChanged OnEnergyChanged;
+        
+        // Properties
+        public bool IsInCombat => isInCombat;
+        public CombatPhase CurrentPhase => currentPhase;
+        public int CurrentTurn => currentTurn;
+        public Monster CurrentMonster => currentMonster;
+        public int PlayerCP => playerCP;
+        public int MonsterCP => monsterCP;
+        public float WinProbability => winProbability;
+        public int PlayerCurrentHP => playerCurrentHP;
+        public int PlayerMaxHP => playerMaxHP;
+        public int MonsterCurrentHP => monsterCurrentHP;
+        public int MonsterMaxHP => monsterMaxHP;
+        public int PlayerEnergy => playerEnergy;
+        public int MaxEnergy => maxEnergy;
+        public int MonsterEnergy => monsterEnergy;
+        public CombatCard[] PlayerCards => playerCards;
+        public CombatCard[] MonsterCards => monsterCards;
+        public List<CombatCard> PlayerDeck => playerDeck;
+        public List<CombatCard> MonsterDeck => monsterDeck;
+        public int CriticalZone => criticalZone;
+        public List<int> RevealedPlayerSlots => revealedPlayerSlots;
+        public List<int> RevealedMonsterSlots => revealedMonsterSlots;
+        public List<NegativeTrait> PlayerNegativeTraits => playerNegativeTraits;
+        public List<NegativeTrait> MonsterNegativeTraits => monsterNegativeTraits;
+        
+        // Additional properties for UI
+        public string MonsterName => currentMonster?.name ?? "Unknown";
+        public float TimeRemaining { get; private set; } = 60f;
+        public float PlacementTimeRemaining { get; private set; } = 30f;
+        public int PlayerHP => playerCurrentHP;
+        public int MonsterHP => monsterCurrentHP;
+        public List<CombatCard> PlayerHand { get; private set; } = new List<CombatCard>();
+        public CombatCard[] monsterPlacement => monsterCards;
+        public int CriticalSlot => criticalZone;
+        public List<int> ExposedSlots => revealedPlayerSlots;
+        public MonsterTrait MonsterTrait { get; private set; }
+        
+        // Constructor
+        public DeckCombatSystem(PlayerState playerState)
+        {
+            player = playerState;
+            InitializeDecks();
+        }
+        
+        void InitializeDecks()
+        {
+            // Initialize player deck with basic cards
+            playerDeck.Clear();
+            
+            // Attack cards
+            for (int i = 0; i < 3; i++)
+            {
+                playerDeck.Add(new CombatCard
+                {
+                    id = "attack_" + i,
+                    type = KoreanCardType.Attack,
+                    name = "Attack",
+                    icon = "SWORD",
+                    damage = 10,
+                    defense = 0,
+                    successRate = 0.7f,
+                    description = "Basic attack"
+                });
+            }
+            
+            // Defense cards
+            for (int i = 0; i < 3; i++)
+            {
+                playerDeck.Add(new CombatCard
+                {
+                    id = "defense_" + i,
+                    type = KoreanCardType.Defense,
+                    name = "Defense",
+                    icon = "SHIELD",
+                    damage = 0,
+                    defense = 8,
+                    successRate = 0.8f,
+                    description = "Basic defense"
+                });
+            }
+            
+            // Special cards
+            playerDeck.Add(new CombatCard
+            {
+                id = "evade_1",
+                type = KoreanCardType.Evade,
+                name = "Evade",
+                icon = "DODGE",
+                damage = 0,
+                defense = 0,
+                successRate = 0.5f,
+                description = "Evade all damage"
+            });
+            
+            playerDeck.Add(new CombatCard
+            {
+                id = "crush_1",
+                type = KoreanCardType.Crush,
+                name = "Crush",
+                icon = "HAMMER",
+                damage = 20,
+                defense = 0,
+                successRate = 0.4f,
+                description = "Heavy damage"
+            });
+            
+            playerDeck.Add(new CombatCard
+            {
+                id = "heal_1",
+                type = KoreanCardType.Heal,
+                name = "Heal",
+                icon = "HEART",
+                damage = 0,
+                defense = 0,
+                successRate = 0.9f,
+                description = "Restore HP"
+            });
+        }
+        
+        public void StartCombat(Monster monster, MonsterTemplate template = null)
+        {
+            if (isInCombat) return;
+            
+            currentMonster = monster;
+            monsterTemplate = template;
+            isInCombat = true;
+            currentTurn = 0;
+            combatTime = 0f;
+            
+            // Calculate CP
+            CalculateCombatPower();
+            
+            // Initialize HP
+            playerMaxHP = player.HP;
+            playerCurrentHP = player.HP;
+            monsterMaxHP = monster.hp;
+            monsterCurrentHP = monster.hp;
+            
+            // Initialize energy
+            playerEnergy = 0;
+            monsterEnergy = 0;
+            
+            // Clear cards
+            for (int i = 0; i < 3; i++)
+            {
+                playerCards[i] = null;
+                monsterCards[i] = null;
+            }
+            
+            // Initialize monster deck
+            InitializeMonsterDeck();
+            
+            // Setup negative traits
+            SetupNegativeTraits();
+            
+            // Clear results
+            combatResults.Clear();
+            totalDamageDealt = 0;
+            totalDamageTaken = 0;
+            
+            // Initialize timer
+            TimeRemaining = 60f;
+            PlacementTimeRemaining = 30f;
+            
+            // Initialize monster trait
+            if (monsterTemplate != null && monsterTemplate.traits != null && monsterTemplate.traits.Count > 0)
+            {
+                MonsterTrait = monsterTemplate.traits[0];
+            }
+            
+            // Start first turn
+            StartNewTurn();
+            
+            OnCombatStarted?.Invoke();
+        }
+        
+        void CalculateCombatPower()
+        {
+            // Calculate player CP
+            playerCP = CalculatePlayerCP();
+            
+            // Monster CP is predefined
+            monsterCP = currentMonster.cp;
+            
+            // Calculate win probability
+            winProbability = (float)playerCP / (playerCP + monsterCP);
+            winProbability = Mathf.Clamp(winProbability, 0.1f, 0.9f);
+            
+            // Convert CP to combat stats
+            playerStats = CPToCombatStats(playerCP, true);
+            monsterStats = CPToCombatStats(monsterCP, false);
+        }
+        
+        int CalculatePlayerCP()
+        {
+            int baseCP = 50;
+            
+            // Add stats
+            baseCP += player.STR * 3;
+            baseCP += player.DEX * 2;
+            baseCP += player.INT * 2;
+            
+            // Add level bonus
+            baseCP += player.level * 5;
+            
+            // Add equipment bonus (if any)
+            // TODO: Add equipment system
+            
+            return baseCP;
+        }
+        
+        CombatStats CPToCombatStats(int cp, bool isPlayer)
+        {
+            var stats = new CombatStats();
+            
+            float cpRatio = cp / 100f;
+            
+            stats.attack = Mathf.RoundToInt(10 * cpRatio);
+            stats.defense = Mathf.RoundToInt(5 * cpRatio);
+            stats.accuracy = 0.5f + (cpRatio * 0.3f);
+            stats.evade = 0.1f + (cpRatio * 0.1f);
+            stats.critical = 0.1f + (cpRatio * 0.1f);
+            stats.speed = 10 + Mathf.RoundToInt(5 * cpRatio);
+            
+            return stats;
+        }
+        
+        void InitializeMonsterDeck()
+        {
+            monsterDeck.Clear();
+            
+            // Generate monster cards based on template or default
+            for (int i = 0; i < 3; i++)
+            {
+                monsterDeck.Add(new CombatCard
+                {
+                    id = "monster_attack_" + i,
+                    type = KoreanCardType.Attack,
+                    name = "Monster Attack",
+                    icon = "CLAW",
+                    damage = monsterStats.attack,
+                    defense = 0,
+                    successRate = monsterStats.accuracy,
+                    description = "Monster attack"
+                });
+            }
+            
+            for (int i = 0; i < 2; i++)
+            {
+                monsterDeck.Add(new CombatCard
+                {
+                    id = "monster_defense_" + i,
+                    type = KoreanCardType.Defense,
+                    name = "Monster Defense",
+                    icon = "ARMOR",
+                    damage = 0,
+                    defense = monsterStats.defense,
+                    successRate = 0.8f,
+                    description = "Monster defense"
+                });
+            }
+            
+            // Add special cards based on monster type
+            if (monsterTemplate != null && monsterTemplate.id.Contains("boss"))
+            {
+                monsterDeck.Add(new CombatCard
+                {
+                    id = "monster_special",
+                    type = KoreanCardType.Magic,
+                    name = "Special Attack",
+                    icon = "MAGIC",
+                    damage = monsterStats.attack * 2,
+                    defense = 0,
+                    successRate = 0.5f,
+                    description = "Powerful attack"
+                });
+            }
+        }
+        
+        void SetupNegativeTraits()
+        {
+            // Setup player negative traits
+            playerNegativeTraits.Clear();
+            revealedPlayerSlots.Clear();
+            
+            // Random negative trait for testing
+            if (Random.Range(0f, 1f) < 0.3f)
+            {
+                playerNegativeTraits.Add(NegativeTrait.TransparentHand);
+                revealedPlayerSlots.Add(0);
+            }
+            
+            // Setup monster negative traits
+            monsterNegativeTraits.Clear();
+            revealedMonsterSlots.Clear();
+            
+            // Monster traits based on type
+            if (currentMonster.cp < 50)
+            {
+                monsterNegativeTraits.Add(NegativeTrait.PredictableNext);
+            }
+        }
+        
+        void StartNewTurn()
+        {
+            currentTurn++;
+            currentPhase = CombatPhase.Drawing;
+            
+            // Reset placement timer
+            PlacementTimeRemaining = 30f;
+            
+            // Draw new cards
+            DrawCards();
+            
+            // Then move to placement phase
+            currentPhase = CombatPhase.Placement;
+            
+            // Roll critical zone (1 random slot gets 2x effect)
+            criticalZone = Random.Range(0, 3);
+            
+            // Process card reveals for negative traits
+            ProcessCardReveals();
+            
+            OnTurnStarted?.Invoke(currentTurn);
+            OnPhaseChanged?.Invoke(currentPhase);
+            PhaseChanged?.Invoke(currentPhase);
+        }
+        
+        void ProcessCardReveals()
+        {
+            revealedPlayerSlots.Clear();
+            revealedMonsterSlots.Clear();
+            
+            // Apply player negative traits
+            foreach (var trait in playerNegativeTraits)
+            {
+                switch (trait)
+                {
+                    case NegativeTrait.TransparentHand:
+                        revealedPlayerSlots.Add(0);
+                        break;
+                    case NegativeTrait.LoudAttacker:
+                        // Reveal attack cards after placement
+                        break;
+                    case NegativeTrait.ObviousDefender:
+                        // Reveal defense cards after placement
+                        break;
+                    case NegativeTrait.ShowStrongest:
+                        // Reveal strongest card after placement
+                        break;
+                }
+            }
+            
+            // Apply monster negative traits
+            foreach (var trait in monsterNegativeTraits)
+            {
+                switch (trait)
+                {
+                    case NegativeTrait.PredictableNext:
+                        // Show next monster card
+                        if (monsterCards[0] != null)
+                            revealedMonsterSlots.Add(0);
+                        break;
+                }
+            }
+        }
+        
+        public bool PlacePlayerCard(CombatCard card, int slot)
+        {
+            if (slot < 0 || slot >= 3) return false;
+            if (playerCards[slot] != null) return false;
+            if (currentPhase != CombatPhase.Placement) return false;
+            
+            // Check energy cost
+            if (card.energyCost > playerEnergy && playerEnergy < maxEnergy)
+            {
+                return false;
+            }
+            
+            playerCards[slot] = card;
+            
+            // Apply trait-based reveals
+            if (playerNegativeTraits.Contains(NegativeTrait.LoudAttacker) && 
+                card.type == KoreanCardType.Attack)
+            {
+                if (!revealedPlayerSlots.Contains(slot))
+                    revealedPlayerSlots.Add(slot);
+            }
+            
+            if (playerNegativeTraits.Contains(NegativeTrait.ObviousDefender) && 
+                card.type == KoreanCardType.Defense)
+            {
+                if (!revealedPlayerSlots.Contains(slot))
+                    revealedPlayerSlots.Add(slot);
+            }
+            
+            OnCardPlayed?.Invoke(true, card, slot);
+            CardPlayed?.Invoke(card, true);
+            
+            // Check if all slots filled
+            if (AreAllPlayerSlotsFilled())
+            {
+                PlaceMonsterCards();
+                StartResolution();
+            }
+            
+            return true;
+        }
+        
+        bool AreAllPlayerSlotsFilled()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                if (playerCards[i] == null)
+                    return false;
+            }
+            return true;
+        }
+        
+        void PlaceMonsterCards()
+        {
+            // Use AI to place monster cards
+            var aiContext = new MonsterAISystem.AIContext
+            {
+                playerHP = playerCurrentHP,
+                playerMaxHP = playerMaxHP,
+                monsterHP = monsterCurrentHP,
+                monsterMaxHP = monsterMaxHP,
+                playerCP = playerCP,
+                monsterCP = monsterCP,
+                currentTurn = currentTurn,
+                availableCards = monsterDeck,
+                playerHistory = new List<CombatCard>(),
+                personality = MonsterAISystem.AIPersonality.Adaptive
+            };
+            
+            var aiCards = MonsterAISystem.DecideCardPlacement(aiContext);
+            
+            for (int i = 0; i < 3; i++)
+            {
+                monsterCards[i] = aiCards[i];
+                OnCardPlayed?.Invoke(false, aiCards[i], i);
+                CardPlayed?.Invoke(aiCards[i], false);
+            }
+        }
+        
+        void StartResolution()
+        {
+            currentPhase = CombatPhase.Resolution;
+            resolutionTimer = 0f;
+            OnPhaseChanged?.Invoke(currentPhase);
+            
+            // Process combat resolution
+            ResolveCards();
+        }
+        
+        void ResolveCards()
+        {
+            combatResults.Clear();
+            
+            // Resolve each slot
+            for (int slot = 0; slot < 3; slot++)
+            {
+                var playerCard = playerCards[slot];
+                var monsterCard = monsterCards[slot];
+                
+                if (playerCard == null || monsterCard == null)
+                    continue;
+                
+                var result = ResolveCardPair(playerCard, monsterCard, slot);
+                combatResults.Add(result);
+                
+                // Apply damage/effects
+                ApplyCardResult(result);
+            }
+            
+            // Process energy
+            ProcessEnergyGeneration();
+            
+            // Check for combat end
+            CheckCombatEnd();
+        }
+        
+        CombatResult ResolveCardPair(CombatCard playerCard, CombatCard monsterCard, int slot)
+        {
+            var result = new CombatResult();
+            result.slot = slot;
+            result.playerCard = playerCard;
+            result.monsterCard = monsterCard;
+            
+            // Check critical zone
+            bool isCritical = (slot == criticalZone);
+            float critMult = isCritical ? 2f : 1f;
+            
+            // Roll success
+            bool playerSuccess = Random.Range(0f, 1f) < playerCard.successRate;
+            bool monsterSuccess = Random.Range(0f, 1f) < monsterCard.successRate;
+            
+            // Calculate effects
+            if (playerSuccess)
+            {
+                result.playerDamage = Mathf.RoundToInt(playerCard.damage * critMult);
+                result.playerDefense = Mathf.RoundToInt(playerCard.defense * critMult);
+                result.playerSuccess = true;
+            }
+            
+            if (monsterSuccess)
+            {
+                result.monsterDamage = Mathf.RoundToInt(monsterCard.damage * critMult);
+                result.monsterDefense = Mathf.RoundToInt(monsterCard.defense * critMult);
+                result.monsterSuccess = true;
+            }
+            
+            result.isCritical = isCritical;
+            
+            return result;
+        }
+        
+        // v124 - Add HP update event
+        public delegate void HPUpdated(bool isPlayer, int currentHP, int maxHP);
+        public event HPUpdated OnHPUpdated;
+        
+        void ApplyCardResult(CombatResult result)
+        {
+            // Apply player damage to monster
+            if (result.playerSuccess && result.playerDamage > 0)
+            {
+                int actualDamage = Mathf.Max(0, result.playerDamage - result.monsterDefense);
+                monsterCurrentHP -= actualDamage;
+                totalDamageDealt += actualDamage;
+                OnDamageDealt?.Invoke(false, actualDamage);
+                OnHPUpdated?.Invoke(false, monsterCurrentHP, monsterMaxHP); // v124 - Real-time HP update
+            }
+            
+            // Apply monster damage to player
+            if (result.monsterSuccess && result.monsterDamage > 0)
+            {
+                int actualDamage = Mathf.Max(0, result.monsterDamage - result.playerDefense);
+                playerCurrentHP -= actualDamage;
+                totalDamageTaken += actualDamage;
+                player.HP = playerCurrentHP;
+                OnDamageDealt?.Invoke(true, actualDamage);
+                OnHPUpdated?.Invoke(true, playerCurrentHP, playerMaxHP); // v124 - Real-time HP update
+            }
+        }
+        
+        void ProcessEnergyGeneration()
+        {
+            // Generate energy from successful attacks
+            foreach (var result in combatResults)
+            {
+                if (result.playerSuccess && result.playerCard.type == KoreanCardType.Attack)
+                {
+                    playerEnergy = Mathf.Min(playerEnergy + 1, maxEnergy);
+                    OnEnergyChanged?.Invoke(true, playerEnergy);
+                }
+                
+                if (result.monsterSuccess && result.monsterCard.type == KoreanCardType.Attack)
+                {
+                    monsterEnergy = Mathf.Min(monsterEnergy + 1, maxEnergy);
+                    OnEnergyChanged?.Invoke(false, monsterEnergy);
+                }
+            }
+        }
+        
+        void CheckCombatEnd()
+        {
+            if (playerCurrentHP <= 0)
+            {
+                EndCombat(false);
+            }
+            else if (monsterCurrentHP <= 0)
+            {
+                EndCombat(true);
+            }
+            else
+            {
+                // Continue to next turn
+                EndTurn();
+            }
+        }
+        
+        void EndTurn()
+        {
+            currentPhase = CombatPhase.TurnEnd;
+            OnPhaseChanged?.Invoke(currentPhase);
+            
+            // Clear cards
+            for (int i = 0; i < 3; i++)
+            {
+                playerCards[i] = null;
+                monsterCards[i] = null;
+            }
+            
+            // Start new turn
+            StartNewTurn();
+        }
+        
+        public void EndCombat(bool victory)
+        {
+            isInCombat = false;
+            playerWon = victory;
+            
+            if (victory)
+            {
+                // Apply rewards
+                player.exp += currentMonster.exp;
+                player.gold += currentMonster.gold;
+                player.battlesWon++;
+                player.totalDamageDealt += totalDamageDealt;
+            }
+            else
+            {
+                player.battlesLost++;
+            }
+            
+            player.totalDamageTaken += totalDamageTaken;
+            
+            // Calculate rewards
+            int exp = victory ? currentMonster.expReward : 0;
+            int gold = victory ? currentMonster.goldReward : 0;
+            List<string> drops = new List<string>();
+            if (victory && currentMonster.itemDrops != null)
+            {
+                foreach (var drop in currentMonster.itemDrops)
+                {
+                    drops.Add(drop.itemId);
+                }
+            }
+            
+            OnCombatEnded?.Invoke(victory);
+            CombatEnded?.Invoke(victory, exp, gold, drops);
+        }
+        
+        public void UpdateCombat(float deltaTime)
+        {
+            if (!isInCombat) return;
+            
+            combatTime += deltaTime;
+            
+            // Update timers
+            if (TimeRemaining > 0)
+                TimeRemaining -= deltaTime;
+            
+            if (currentPhase == CombatPhase.Placement && PlacementTimeRemaining > 0)
+            {
+                PlacementTimeRemaining -= deltaTime;
+                if (PlacementTimeRemaining <= 0)
+                {
+                    // Auto-confirm placement
+                    ConfirmPlacement();
+                }
+            }
+            
+            if (currentPhase == CombatPhase.Resolution)
+            {
+                resolutionTimer += deltaTime;
+                
+                // Auto-progress after resolution
+                if (resolutionTimer > 2f)
+                {
+                    CheckCombatEnd();
+                }
+            }
+        }
+        
+        // Additional methods for UI
+        public void DrawInitialCards()
+        {
+            // Draw initial hand
+            PlayerHand.Clear();
+            int handSize = CalculateHandSize(playerCP);
+            
+            for (int i = 0; i < handSize && i < playerDeck.Count; i++)
+            {
+                PlayerHand.Add(playerDeck[i]);
+            }
+        }
+        
+        int CalculateHandSize(int cp)
+        {
+            if (cp < 50) return 3;
+            if (cp < 100) return 4;
+            if (cp < 150) return 5;
+            if (cp < 200) return 6;
+            return 7;
+        }
+        
+        public void ConfirmPlacement()
+        {
+            if (currentPhase != CombatPhase.Placement) return;
+            
+            // Check if all slots are filled
+            if (!AreAllPlayerSlotsFilled())
+            {
+                // Auto-fill remaining slots
+                for (int i = 0; i < 3; i++)
+                {
+                    if (playerCards[i] == null && PlayerHand.Count > 0)
+                    {
+                        playerCards[i] = PlayerHand[0];
+                        PlayerHand.RemoveAt(0);
+                    }
+                }
+            }
+            
+            PlaceMonsterCards();
+            StartResolution();
+        }
+        
+        public void QuickBattle()
+        {
+            QuickResolve();
+        }
+        
+        void DrawCards()
+        {
+            // Refill hand to max size
+            int maxHandSize = CalculateHandSize(playerCP);
+            
+            while (PlayerHand.Count < maxHandSize && playerDeck.Count > 0)
+            {
+                // Draw from deck (simple random for now)
+                int randomIndex = Random.Range(0, playerDeck.Count);
+                PlayerHand.Add(playerDeck[randomIndex]);
+            }
+        }
+        
+        public List<MonsterTrait> GetPlayerTraits()
+        {
+            // Return empty list for now
+            return new List<MonsterTrait>();
+        }
+        
+        public void QuickResolve()
+        {
+            if (!isInCombat) return;
+            
+            // Calculate quick result based on CP
+            float winChance = winProbability;
+            
+            // Apply bonuses
+            if (playerCP > monsterCP * 1.5f)
+                winChance += 0.2f;
+            else if (playerCP < monsterCP * 0.5f)
+                winChance -= 0.2f;
+            
+            winChance = Mathf.Clamp(winChance, 0.1f, 0.9f);
+            
+            bool quickWin = Random.Range(0f, 1f) < winChance;
+            
+            if (quickWin)
+            {
+                // Calculate damage taken
+                float damagePct = 1f - winChance;
+                int damage = Mathf.RoundToInt(playerMaxHP * damagePct * 0.5f);
+                playerCurrentHP -= damage;
+                player.HP = playerCurrentHP;
+            }
+            
+            EndCombat(quickWin);
+        }
+    }
+    
+    // Supporting Classes
+    [System.Serializable]
+    public class CombatStats
+    {
+        public int attack;
+        public int defense;
+        public float accuracy;
+        public float evade;
+        public float critical;
+        public int speed;
+    }
+    
+    [System.Serializable]
+    public class CombatResult
+    {
+        public int slot;
+        public CombatCard playerCard;
+        public CombatCard monsterCard;
+        public bool playerSuccess;
+        public bool monsterSuccess;
+        public int playerDamage;
+        public int playerDefense;
+        public int monsterDamage;
+        public int monsterDefense;
+        public bool isCritical;
+    }
+}

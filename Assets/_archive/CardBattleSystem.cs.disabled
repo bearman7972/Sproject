@@ -1,0 +1,710 @@
+// Version: v84 - Clean Rebuild of Card Battle System
+using System.Collections.Generic;
+using UnityEngine;
+using System.Linq;
+
+namespace Sproject
+{
+    public class CardBattleSystem
+    {
+        private PlayerState player;
+        private Monster currentMonster;
+        private InventorySystem inventory;
+        
+        // v91 - Card Reveal System temporarily disabled
+        // private CardRevealSystem revealSystem;
+        
+        // Battle State
+        private bool isInCombat = false;
+        private int turnCount = 0;
+        private int playerEnergy = 3;
+        private int maxEnergy = 3;
+        private int playerBlock = 0;
+        private int monsterBlock = 0;
+        private int monsterCurrentHP;
+        private int monsterMaxHP;
+        private int initialPlayerHP = 0;
+        
+        // Card System
+        private List<BattleCard> playerDeck = new List<BattleCard>();
+        private List<BattleCard> drawPile = new List<BattleCard>();
+        private List<BattleCard> hand = new List<BattleCard>();
+        private List<BattleCard> discardPile = new List<BattleCard>();
+        private List<BattleCard> exhaustPile = new List<BattleCard>();
+        
+        // Combo System
+        private BattleCardType lastPlayedType = BattleCardType.Attack;
+        private int comboCount = 0;
+        private float comboMultiplier = 1.0f;
+        
+        // Buffs/Debuffs
+        private Dictionary<string, BuffDebuff> playerBuffs = new Dictionary<string, BuffDebuff>();
+        private Dictionary<string, BuffDebuff> monsterBuffs = new Dictionary<string, BuffDebuff>();
+        
+        // Monster Intent
+        private MonsterIntent nextMonsterAction;
+        
+        // Events
+        public delegate void CombatLog(string message, Color color);
+        public event CombatLog OnLogUpdate;
+        public delegate void CombatUIUpdate();
+        public event CombatUIUpdate OnUIUpdate;
+        public delegate void CombatEnd(bool victory, int expGain, int goldGain, List<BattleCard> cardRewards);
+        public event CombatEnd OnCombatEnd;
+        
+        // Properties
+        public bool IsInCombat => isInCombat;
+        public Monster CurrentMonster => currentMonster;
+        public int PlayerEnergy => playerEnergy;
+        public int MaxEnergy => maxEnergy;
+        public int TurnCount => turnCount;
+        public List<BattleCard> Hand => hand;
+        public int PlayerBlock => playerBlock;
+        public int MonsterBlock => monsterBlock;
+        public int ComboCount => comboCount;
+        public float ComboMultiplier => comboMultiplier;
+        public MonsterIntent NextMonsterAction => nextMonsterAction;
+        public Dictionary<string, BuffDebuff> PlayerBuffs => playerBuffs;
+        public Dictionary<string, BuffDebuff> MonsterBuffs => monsterBuffs;
+        
+        // v86 - Additional properties for UI
+        public int GetDrawPileCount() => drawPile.Count;
+        public int GetDiscardPileCount() => discardPile.Count;
+        public int GetExhaustPileCount() => exhaustPile.Count;
+        
+        // v89 - Add CanPlayCard method for UI integration
+        public bool CanPlayCard(BattleCard card)
+        {
+            if (!isInCombat) return false;
+            if (playerEnergy < card.cost) return false;
+            if (!hand.Contains(card)) return false;
+            return true;
+        }
+        
+        public void AddCardToDeck(BattleCard card)
+        {
+            playerDeck.Add(card);
+            if (isInCombat)
+            {
+                discardPile.Add(card);
+            }
+        }
+        
+        public CardBattleSystem(PlayerState playerState, InventorySystem inventorySystem)
+        {
+            player = playerState;
+            inventory = inventorySystem;
+            // revealSystem = new CardRevealSystem(); // v91 - temporarily disabled
+            InitializePlayerDeck();
+        }
+        
+        void InitializePlayerDeck()
+        {
+            playerDeck.Clear();
+            
+            // Basic cards
+            for (int i = 0; i < 5; i++)
+            {
+                playerDeck.Add(new BattleCard
+                {
+                    id = $"strike_{i}",
+                    name = "Strike",
+                    description = "Deal 6 damage",
+                    cost = 1,
+                    rarity = CardRarity.Common,
+                    cardType = BattleCardType.Attack,
+                    damage = 6,
+                    icon = "⚔️"
+                });
+            }
+            
+            for (int i = 0; i < 4; i++)
+            {
+                playerDeck.Add(new BattleCard
+                {
+                    id = $"defend_{i}",
+                    name = "Defend",
+                    description = "Gain 5 Block",
+                    cost = 1,
+                    rarity = CardRarity.Common,
+                    cardType = BattleCardType.Skill,
+                    defense = 5,
+                    icon = "🛡️"
+                });
+            }
+            
+            // Add one power card
+            playerDeck.Add(new BattleCard
+            {
+                id = "power_1",
+                name = "Power Up",
+                description = "Gain 2 Strength",
+                cost = 2,
+                rarity = CardRarity.Uncommon,
+                cardType = BattleCardType.Power,
+                icon = "💪"
+            });
+        }
+        
+        public void StartCombat(Monster monster)
+        {
+            if (isInCombat) return;
+            
+            currentMonster = monster;
+            isInCombat = true;
+            turnCount = 0;
+            playerEnergy = maxEnergy;
+            playerBlock = 0;
+            monsterBlock = 0;
+            initialPlayerHP = player.HP;
+            monsterCurrentHP = monster.currentHP;
+            monsterMaxHP = monster.hp;
+            
+            // Clear buffs
+            playerBuffs.Clear();
+            monsterBuffs.Clear();
+            
+            // Initialize deck
+            drawPile.Clear();
+            drawPile.AddRange(playerDeck);
+            ShuffleDeck(drawPile);
+            
+            hand.Clear();
+            discardPile.Clear();
+            exhaustPile.Clear();
+            
+            // Draw initial hand
+            DrawCards(5);
+            
+            // v91 - Initialize reveal system temporarily disabled
+            // if (monster.negativeTraits != null && monster.negativeTraits.Count > 0)
+            // {
+            //     revealSystem.InitializeTraits(new List<string>(), monster.negativeTraits);
+            // }
+            
+            // Determine monster intent
+            DetermineMonsterIntent();
+            
+            LogMessage("Combat started!", Color.yellow);
+            OnUIUpdate?.Invoke();
+        }
+        
+        public void DrawCards(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                if (hand.Count >= 10) break;
+                
+                if (drawPile.Count == 0)
+                {
+                    // Reshuffle discard into draw
+                    drawPile.AddRange(discardPile);
+                    discardPile.Clear();
+                    ShuffleDeck(drawPile);
+                }
+                
+                if (drawPile.Count > 0)
+                {
+                    var card = drawPile[0];
+                    drawPile.RemoveAt(0);
+                    hand.Add(card);
+                }
+            }
+        }
+        
+        public bool PlayCard(int handIndex, int targetSlot = -1)
+        {
+            if (handIndex < 0 || handIndex >= hand.Count) return false;
+            if (playerEnergy < hand[handIndex].cost) return false;
+            
+            var card = hand[handIndex];
+            playerEnergy -= card.cost;
+            
+            // Apply card effects
+            ApplyCardEffects(card, true);
+            
+            // Check for combo
+            if (card.cardType == lastPlayedType)
+            {
+                comboCount++;
+                comboMultiplier = 1f + (comboCount * 0.1f);
+                LogMessage($"Combo x{comboCount}!", Color.cyan);
+            }
+            else
+            {
+                comboCount = 0;
+                comboMultiplier = 1f;
+            }
+            
+            lastPlayedType = card.cardType;
+            
+            // Move to discard
+            hand.RemoveAt(handIndex);
+            if (card.exhaust)
+            {
+                exhaustPile.Add(card);
+            }
+            else
+            {
+                discardPile.Add(card);
+            }
+            
+            OnUIUpdate?.Invoke();
+            return true;
+        }
+        
+        void ApplyCardEffects(BattleCard card, bool isPlayer)
+        {
+            if (isPlayer)
+            {
+                // Apply damage
+                if (card.damage > 0)
+                {
+                    int finalDamage = Mathf.RoundToInt(card.damage * comboMultiplier);
+                    
+                    // Apply strength buff if any
+                    if (playerBuffs.ContainsKey("strength"))
+                    {
+                        finalDamage += playerBuffs["strength"].stacks;
+                    }
+                    
+                    DealDamage(finalDamage, false);
+                    LogMessage($"Dealt {finalDamage} damage!", Color.red);
+                }
+                
+                // Apply block
+                if (card.defense > 0)
+                {
+                    playerBlock += card.defense;
+                    LogMessage($"Gained {card.defense} block!", Color.blue);
+                }
+                
+                // Apply buffs
+                foreach (var buff in card.buffs)
+                {
+                    ApplyBuff(buff, true);
+                }
+                
+                // Draw cards
+                if (card.draw > 0)
+                {
+                    DrawCards(card.draw);
+                }
+            }
+            else
+            {
+                // Monster card effects
+                if (card.damage > 0)
+                {
+                    DealDamage(card.damage, true);
+                }
+                
+                if (card.defense > 0)
+                {
+                    monsterBlock += card.defense;
+                }
+            }
+        }
+        
+        void DealDamage(int damage, bool toPlayer)
+        {
+            if (toPlayer)
+            {
+                // Damage to player
+                damage = Mathf.Max(0, damage - playerBlock);
+                playerBlock = Mathf.Max(0, playerBlock - damage);
+                
+                if (damage > 0)
+                {
+                    player.HP -= damage;
+                    if (player.HP <= 0)
+                    {
+                        EndCombat(false);
+                    }
+                }
+            }
+            else
+            {
+                // Damage to monster
+                damage = Mathf.Max(0, damage - monsterBlock);
+                monsterBlock = Mathf.Max(0, monsterBlock - damage);
+                
+                if (damage > 0)
+                {
+                    monsterCurrentHP -= damage;
+                    if (monsterCurrentHP <= 0)
+                    {
+                        EndCombat(true);
+                    }
+                }
+            }
+        }
+        
+        void ApplyBuff(BuffData buffData, bool toPlayer)
+        {
+            var buffs = toPlayer ? playerBuffs : monsterBuffs;
+            
+            if (buffs.ContainsKey(buffData.id))
+            {
+                buffs[buffData.id].stacks += buffData.stacks;
+                buffs[buffData.id].duration = Mathf.Max(buffs[buffData.id].duration, buffData.duration);
+            }
+            else
+            {
+                buffs[buffData.id] = new BuffDebuff
+                {
+                    id = buffData.id,
+                    name = buffData.name,
+                    icon = buffData.icon,
+                    stacks = buffData.stacks,
+                    duration = buffData.duration,
+                    isDebuff = buffData.isDebuff
+                };
+            }
+        }
+        
+        public void EndTurn()
+        {
+            // Monster turn
+            ExecuteMonsterAction();
+            
+            // Process end of turn effects
+            ProcessEndTurnEffects();
+            
+            // Discard hand
+            discardPile.AddRange(hand);
+            hand.Clear();
+            
+            // Reset energy
+            playerEnergy = maxEnergy;
+            
+            // Draw new hand
+            DrawCards(5);
+            
+            // Start new turn
+            turnCount++;
+            
+            // v91 - Process card reveals temporarily disabled
+            // if (revealSystem != null)
+            // {
+            //     var monsterCards = GetMonsterCards();
+            //     revealSystem.ProcessCardReveals(ConvertToBasicCards(hand), monsterCards);
+            // }
+            
+            // Determine next monster action
+            DetermineMonsterIntent();
+            
+            OnUIUpdate?.Invoke();
+        }
+        
+        List<BattleCard> GetMonsterCards()
+        {
+            // Generate monster's cards based on its behavior
+            var cards = new List<BattleCard>();
+            
+            if (nextMonsterAction == MonsterIntent.Attack)
+            {
+                cards.Add(new BattleCard
+                {
+                    name = "Monster Attack",
+                    cardType = BattleCardType.Attack,
+                    damage = currentMonster.attack,
+                    icon = "🔪"
+                });
+            }
+            else if (nextMonsterAction == MonsterIntent.Defend)
+            {
+                cards.Add(new BattleCard
+                {
+                    name = "Monster Defend",
+                    cardType = BattleCardType.Skill,
+                    defense = currentMonster.defense,
+                    icon = "🛡️"
+                });
+            }
+            
+            return cards;
+        }
+        
+        List<BattleCard> ConvertToBasicCards(List<BattleCard> cards)
+        {
+            // Convert for reveal system compatibility
+            return cards;
+        }
+        
+        void ExecuteMonsterAction()
+        {
+            switch (nextMonsterAction?.type ?? MonsterIntentType.Unknown)
+            {
+                case MonsterIntentType.Attack:
+                    int damage = currentMonster.attack;
+                    DealDamage(damage, true);
+                    LogMessage($"Monster attacks for {damage}!", Color.red);
+                    break;
+                    
+                case MonsterIntentType.Defend:
+                    monsterBlock += currentMonster.defense;
+                    LogMessage($"Monster defends for {currentMonster.defense}!", Color.blue);
+                    break;
+                    
+                case MonsterIntentType.Buff:
+                    LogMessage("Monster buffs itself!", Color.yellow);
+                    break;
+                    
+                case MonsterIntentType.Debuff:
+                    LogMessage("Monster debuffs you!", Color.magenta);
+                    break;
+                    
+                case MonsterIntentType.Unknown:
+                    LogMessage("Monster does something mysterious...", Color.gray);
+                    break;
+            }
+        }
+        
+        void ProcessEndTurnEffects()
+        {
+            // Reduce buff durations
+            var expiredBuffs = new List<string>();
+            
+            foreach (var buff in playerBuffs)
+            {
+                buff.Value.duration--;
+                if (buff.Value.duration <= 0)
+                {
+                    expiredBuffs.Add(buff.Key);
+                }
+            }
+            
+            foreach (var key in expiredBuffs)
+            {
+                playerBuffs.Remove(key);
+            }
+            
+            expiredBuffs.Clear();
+            
+            foreach (var buff in monsterBuffs)
+            {
+                buff.Value.duration--;
+                if (buff.Value.duration <= 0)
+                {
+                    expiredBuffs.Add(buff.Key);
+                }
+            }
+            
+            foreach (var key in expiredBuffs)
+            {
+                monsterBuffs.Remove(key);
+            }
+            
+            // Reset block
+            playerBlock = Mathf.RoundToInt(playerBlock * 0.5f);
+            monsterBlock = Mathf.RoundToInt(monsterBlock * 0.5f);
+        }
+        
+        void DetermineMonsterIntent()
+        {
+            // Simple AI
+            float hpRatio = (float)monsterCurrentHP / monsterMaxHP;
+            
+            if (hpRatio < 0.3f)
+            {
+                // Low HP - defensive
+                nextMonsterAction = Random.Range(0f, 1f) < 0.7f ? MonsterIntent.Defend : MonsterIntent.Attack;
+            nextMonsterAction.value = nextMonsterAction.type == MonsterIntentType.Attack ? currentMonster.attack : currentMonster.defense;
+            }
+            else if (turnCount % 3 == 0)
+            {
+                // Every 3 turns - buff or debuff
+                nextMonsterAction = Random.Range(0f, 1f) < 0.5f ? MonsterIntent.Buff : MonsterIntent.Debuff;
+            nextMonsterAction.value = 0;
+            }
+            else
+            {
+                // Normal - attack or defend
+                nextMonsterAction = Random.Range(0f, 1f) < 0.6f ? MonsterIntent.Attack : MonsterIntent.Defend;
+            nextMonsterAction.value = nextMonsterAction.type == MonsterIntentType.Attack ? currentMonster.attack : currentMonster.defense;
+            }
+        }
+        
+        void EndCombat(bool victory)
+        {
+            isInCombat = false;
+            
+            if (victory)
+            {
+                int expGain = currentMonster.expReward;
+                int goldGain = currentMonster.goldReward;
+                
+                player.exp += expGain;
+                player.gold += goldGain;
+                player.battlesWon++;
+                
+                // Perfect victory check
+                if (player.HP == initialPlayerHP)
+                {
+                    player.perfectWins++;
+                }
+                
+                LogMessage($"Victory! Gained {expGain} EXP and {goldGain} Gold!", Color.green);
+                
+                // Card rewards
+                var cardRewards = GenerateCardRewards();
+                OnCombatEnd?.Invoke(true, expGain, goldGain, cardRewards);
+            }
+            else
+            {
+                LogMessage("Defeated...", Color.red);
+                OnCombatEnd?.Invoke(false, 0, 0, null);
+            }
+        }
+        
+        List<BattleCard> GenerateCardRewards()
+        {
+            var rewards = new List<BattleCard>();
+            
+            for (int i = 0; i < 3; i++)
+            {
+                var rarity = Random.Range(0f, 1f);
+                CardRarity cardRarity = CardRarity.Common;
+                
+                if (rarity > 0.8f) cardRarity = CardRarity.Rare;
+                else if (rarity > 0.5f) cardRarity = CardRarity.Uncommon;
+                
+                rewards.Add(GenerateRandomCard(cardRarity));
+            }
+            
+            return rewards;
+        }
+        
+        BattleCard GenerateRandomCard(CardRarity rarity)
+        {
+            // Generate random card based on rarity
+            return new BattleCard
+            {
+                id = $"random_{Random.Range(1000, 9999)}",
+                name = $"{rarity} Card",
+                description = "A random card",
+                cost = Random.Range(1, 3),
+                rarity = rarity,
+                cardType = (BattleCardType)Random.Range(0, 3),
+                damage = rarity == CardRarity.Common ? 5 : rarity == CardRarity.Uncommon ? 8 : 12,
+                icon = "🎴"
+            };
+        }
+        
+        void ShuffleDeck(List<BattleCard> deck)
+        {
+            for (int i = deck.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                var temp = deck[i];
+                deck[i] = deck[j];
+                deck[j] = temp;
+            }
+        }
+        
+        void LogMessage(string message, Color color)
+        {
+            Debug.Log($"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{message}</color>");
+            OnLogUpdate?.Invoke(message, color);
+        }
+    }
+    
+    // Battle Card Types
+    public enum BattleCardType
+    {
+        Attack,
+        Skill,
+        Power
+    }
+    
+    public enum CardRarity
+    {
+        Common,
+        Uncommon,
+        Rare,
+        Epic,
+        Legendary
+    }
+    
+    [System.Serializable]
+    public class BattleCard
+    {
+        public string id;
+        public string name;
+        public string description;
+        public string icon;
+        public int cost = 1;
+        public CardRarity rarity = CardRarity.Common;
+        public BattleCardType cardType = BattleCardType.Attack;
+        
+        // Effects
+        public int damage = 0;
+        public int defense = 0;
+        public int draw = 0;
+        public int energyGain = 0;
+        public bool exhaust = false;
+        
+        // Buffs/Debuffs
+        public List<BuffData> buffs = new List<BuffData>();
+    }
+    
+    [System.Serializable]
+    public class BuffData
+    {
+        public string id;
+        public string name;
+        public string icon;
+        public int stacks = 1;
+        public int duration = 1;
+        public bool isDebuff = false;
+    }
+    
+    [System.Serializable]
+    public class BuffDebuff
+    {
+        public string id;
+        public string name;
+        public string icon;
+        public int stacks;
+        public int duration;
+        public bool isDebuff;
+        public int value => stacks;  // v86 - Compatibility property
+    }
+    
+    // v86 - Changed from enum to class for UI compatibility
+    [System.Serializable]
+    public class MonsterIntent
+    {
+        public MonsterIntentType type;
+        public string icon;
+        public int value;
+        
+        // Static instances for compatibility
+        public static MonsterIntent Attack => new MonsterIntent { type = MonsterIntentType.Attack, icon = "⚔", value = 0 };
+        public static MonsterIntent Defend => new MonsterIntent { type = MonsterIntentType.Defend, icon = "🛡", value = 0 };
+        public static MonsterIntent Buff => new MonsterIntent { type = MonsterIntentType.Buff, icon = "↑", value = 0 };
+        public static MonsterIntent Debuff => new MonsterIntent { type = MonsterIntentType.Debuff, icon = "↓", value = 0 };
+        public static MonsterIntent Unknown => new MonsterIntent { type = MonsterIntentType.Unknown, icon = "?", value = 0 };
+        
+        public static bool operator ==(MonsterIntent a, MonsterIntent b)
+        {
+            if (ReferenceEquals(a, b)) return true;
+            if (a is null || b is null) return false;
+            return a.type == b.type;
+        }
+        
+        public static bool operator !=(MonsterIntent a, MonsterIntent b) => !(a == b);
+        public override bool Equals(object obj) => obj is MonsterIntent intent && type == intent.type;
+        public override int GetHashCode() => type.GetHashCode();
+    }
+    
+    public enum MonsterIntentType
+    {
+        Attack,
+        Defend,
+        Buff,
+        Debuff,
+        Unknown
+    }
+}

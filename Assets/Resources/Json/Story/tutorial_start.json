@@ -1,0 +1,62 @@
+{
+  "id": "tutorial_start",
+  "type": "Short",
+  "appearance": 100,
+  "progressGain": 1,
+  "conditions": [
+    {
+      "mode": "AND",
+      "entries": [
+        {
+          "kind": "progress",
+          "key": "",
+          "op": "<=",
+          "value": 0
+        }
+      ]
+    }
+  ],
+  "paragraphs": [
+    {
+      "id": "start",
+      "text": "당신은 작은 마을을 떠나 모험을 시작했습니다.\n앞에는 세 갈래 길이 펼쳐져 있습니다.\n\n어디로 가시겠습니까?"
+    }
+  ],
+  "choices": [
+    {
+      "id": "forest",
+      "text": "숲으로 간다",
+      "choiceType": "Continue",
+      "basePoint": 0,
+      "statKey": "",
+      "skillKey": "",
+      "nextId": ""
+    },
+    {
+      "id": "mountain",
+      "text": "산으로 간다",
+      "choiceType": "Continue",
+      "basePoint": 0,
+      "statKey": "",
+      "skillKey": "",
+      "nextId": ""
+    },
+    {
+      "id": "road",
+      "text": "큰길을 따라간다",
+      "choiceType": "Continue",
+      "basePoint": 0,
+      "statKey": "",
+      "skillKey": "",
+      "nextId": ""
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "gold",
+      "key": "",
+      "value": 10
+    }
+  ],
+  "penalties": []
+}

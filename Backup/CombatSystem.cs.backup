@@ -1,0 +1,590 @@
+// Version: v12-combat-improved
+using System.Collections.Generic;
+using UnityEngine;
+using System.Linq;
+
+namespace Sproject
+{
+    public class CombatSystem
+    {
+        private PlayerState player;
+        private Monster currentMonster;
+        private bool isInCombat = false;
+        
+        // 전투 상태
+        private int playerEnergy = 0;
+        private int maxEnergy = 4;
+        private int turnCount = 0;
+        private float combatTimer = 0;
+        
+        // 전투 카드
+        private List<CombatCard> availableCards = new List<CombatCard>();
+        private List<CombatCard> hand = new List<CombatCard>();
+        private List<CombatCard> discardPile = new List<CombatCard>();
+        
+        // 버프/디버프
+        private Dictionary<string, int> playerBuffs = new Dictionary<string, int>();
+        private Dictionary<string, int> monsterBuffs = new Dictionary<string, int>();
+        
+        // 이벤트
+        public delegate void CombatLog(string message);
+        public event CombatLog OnLogUpdate;
+        
+        public delegate void CombatEnd();
+        public event CombatEnd OnCombatEnd;
+        
+        public delegate void CombatUpdate();
+        public event CombatUpdate OnCombatUpdate;
+        
+        public bool IsInCombat => isInCombat;
+        public Monster CurrentMonster => currentMonster;
+        public int PlayerEnergy => playerEnergy;
+        public int TurnCount => turnCount;
+        
+        public CombatSystem(PlayerState playerState)
+        {
+            player = playerState;
+            InitializeCards();
+        }
+        
+        void InitializeCards()
+        {
+            // 기본 카드 세트
+            availableCards.Clear();
+            
+            // 공격 카드
+            availableCards.Add(new CombatCard
+            {
+                id = "attack_basic",
+                name = "기본 공격",
+                description = "5-8 피해",
+                energyCost = 1,
+                cardType = CardType.Attack,
+                minDamage = 5,
+                maxDamage = 8,
+                icon = "⚔️"
+            });
+            
+            availableCards.Add(new CombatCard
+            {
+                id = "attack_heavy",
+                name = "강타",
+                description = "10-15 피해, 다음 턴 기절",
+                energyCost = 3,
+                cardType = CardType.Attack,
+                minDamage = 10,
+                maxDamage = 15,
+                stunSelf = 1,
+                icon = "🔨"
+            });
+            
+            availableCards.Add(new CombatCard
+            {
+                id = "attack_quick",
+                name = "연속 공격",
+                description = "3-5 피해 x2",
+                energyCost = 2,
+                cardType = CardType.Attack,
+                minDamage = 3,
+                maxDamage = 5,
+                hitCount = 2,
+                icon = "⚡"
+            });
+            
+            // 방어 카드
+            availableCards.Add(new CombatCard
+            {
+                id = "defend_basic",
+                name = "방어",
+                description = "5 방어력 획득",
+                energyCost = 1,
+                cardType = CardType.Defense,
+                blockAmount = 5,
+                icon = "🛡️"
+            });
+            
+            availableCards.Add(new CombatCard
+            {
+                id = "defend_counter",
+                name = "반격",
+                description = "3 방어, 받은 피해의 50% 반사",
+                energyCost = 2,
+                cardType = CardType.Defense,
+                blockAmount = 3,
+                counterDamage = 0.5f,
+                icon = "🔄"
+            });
+            
+            // 회복 카드
+            availableCards.Add(new CombatCard
+            {
+                id = "heal_basic",
+                name = "회복",
+                description = "8-12 HP 회복",
+                energyCost = 2,
+                cardType = CardType.Heal,
+                minHeal = 8,
+                maxHeal = 12,
+                icon = "💚"
+            });
+            
+            // 버프 카드
+            availableCards.Add(new CombatCard
+            {
+                id = "buff_strength",
+                name = "힘 증강",
+                description = "3턴간 공격력 +3",
+                energyCost = 1,
+                cardType = CardType.Buff,
+                buffType = "strength",
+                buffValue = 3,
+                buffDuration = 3,
+                icon = "💪"
+            });
+            
+            availableCards.Add(new CombatCard
+            {
+                id = "buff_speed",
+                name = "가속",
+                description = "2턴간 에너지 +1",
+                energyCost = 0,
+                cardType = CardType.Buff,
+                buffType = "speed",
+                buffValue = 1,
+                buffDuration = 2,
+                icon = "🏃"
+            });
+            
+            // 특수 카드
+            availableCards.Add(new CombatCard
+            {
+                id = "special_drain",
+                name = "흡혈",
+                description = "6-9 피해, 50% 흡혈",
+                energyCost = 2,
+                cardType = CardType.Special,
+                minDamage = 6,
+                maxDamage = 9,
+                lifeSteal = 0.5f,
+                icon = "🧛"
+            });
+        }
+        
+        public void StartCombat(Monster monster)
+        {
+            currentMonster = monster;
+            isInCombat = true;
+            turnCount = 0;
+            playerEnergy = 2; // 시작 에너지
+            
+            // 버프 초기화
+            playerBuffs.Clear();
+            monsterBuffs.Clear();
+            
+            // 덱 초기화
+            ShuffleDeck();
+            DrawCards(3);
+            
+            OnLogUpdate?.Invoke($"[b][red]{monster.name}[/red][/b]과(와) 전투 시작!");
+            OnLogUpdate?.Invoke($"몬스터 체력: {monster.currentHP}/{monster.hp}");
+            
+            ProcessTurn();
+        }
+        
+        void ShuffleDeck()
+        {
+            hand.Clear();
+            discardPile.Clear();
+            
+            // 플레이어 레벨과 스탯에 따라 카드 선택
+            var deck = new List<CombatCard>();
+            foreach (var card in availableCards)
+            {
+                // 기본 카드는 항상 포함
+                if (card.id.Contains("basic"))
+                {
+                    deck.Add(card.Clone());
+                }
+                // 레벨에 따라 고급 카드 추가
+                else if (player.level >= 3)
+                {
+                    deck.Add(card.Clone());
+                }
+            }
+            
+            // 셔플
+            for (int i = 0; i < deck.Count; i++)
+            {
+                var temp = deck[i];
+                int randomIndex = Random.Range(i, deck.Count);
+                deck[i] = deck[randomIndex];
+                deck[randomIndex] = temp;
+            }
+        }
+        
+        public void DrawCards(int count)
+        {
+            for (int i = 0; i < count && hand.Count < 5; i++)
+            {
+                if (availableCards.Count > 0)
+                {
+                    var randomCard = availableCards[Random.Range(0, availableCards.Count)];
+                    hand.Add(randomCard.Clone());
+                }
+            }
+        }
+        
+        void ProcessTurn()
+        {
+            turnCount++;
+            
+            // 턴 시작 버프 처리
+            ProcessBuffs();
+            
+            // 에너지 회복
+            playerEnergy = Mathf.Min(playerEnergy + 2, maxEnergy);
+            if (playerBuffs.ContainsKey("speed"))
+            {
+                playerEnergy = Mathf.Min(playerEnergy + playerBuffs["speed"], maxEnergy);
+            }
+            
+            OnLogUpdate?.Invoke($"\n[b]턴 {turnCount}[/b] - 에너지: {playerEnergy}/{maxEnergy}");
+            
+            // 카드 1장 뽑기
+            if (hand.Count < 5)
+            {
+                DrawCards(1);
+            }
+            
+            OnCombatUpdate?.Invoke();
+        }
+        
+        public bool UseCard(int cardIndex)
+        {
+            if (cardIndex < 0 || cardIndex >= hand.Count)
+                return false;
+            
+            var card = hand[cardIndex];
+            
+            // 에너지 체크
+            if (playerEnergy < card.energyCost)
+            {
+                OnLogUpdate?.Invoke("[red]에너지 부족![/red]");
+                return false;
+            }
+            
+            // 카드 사용
+            playerEnergy -= card.energyCost;
+            ExecuteCard(card);
+            
+            // 사용한 카드를 버림 더미로
+            hand.RemoveAt(cardIndex);
+            discardPile.Add(card);
+            
+            // 몬스터 턴
+            MonsterTurn();
+            
+            // 전투 종료 체크
+            if (CheckCombatEnd())
+            {
+                EndCombat();
+            }
+            else
+            {
+                ProcessTurn();
+            }
+            
+            return true;
+        }
+        
+        void ExecuteCard(CombatCard card)
+        {
+            OnLogUpdate?.Invoke($"{card.icon} [b]{card.name}[/b] 사용!");
+            
+            switch (card.cardType)
+            {
+                case CardType.Attack:
+                    int totalDamage = 0;
+                    for (int i = 0; i < card.hitCount; i++)
+                    {
+                        int damage = Random.Range(card.minDamage, card.maxDamage + 1);
+                        
+                        // 힘 버프 적용
+                        if (playerBuffs.ContainsKey("strength"))
+                        {
+                            damage += playerBuffs["strength"];
+                        }
+                        
+                        // 플레이어 스탯 보너스
+                        damage += player.STR / 3;
+                        
+                        // 몬스터 방어력 적용
+                        if (monsterBuffs.ContainsKey("block"))
+                        {
+                            int blocked = Mathf.Min(damage, monsterBuffs["block"]);
+                            damage -= blocked;
+                            monsterBuffs["block"] -= blocked;
+                            if (monsterBuffs["block"] <= 0)
+                                monsterBuffs.Remove("block");
+                        }
+                        
+                        currentMonster.currentHP -= damage;
+                        totalDamage += damage;
+                    }
+                    
+                    OnLogUpdate?.Invoke($"[green]{totalDamage} 피해![/green]");
+                    
+                    if (card.stunSelf > 0)
+                    {
+                        playerBuffs["stun"] = card.stunSelf;
+                        OnLogUpdate?.Invoke("[yellow]다음 턴 기절![/yellow]");
+                    }
+                    break;
+                    
+                case CardType.Defense:
+                    if (!playerBuffs.ContainsKey("block"))
+                        playerBuffs["block"] = 0;
+                    playerBuffs["block"] += card.blockAmount;
+                    OnLogUpdate?.Invoke($"[blue]방어력 +{card.blockAmount}[/blue]");
+                    
+                    if (card.counterDamage > 0)
+                    {
+                        playerBuffs["counter"] = (int)(card.counterDamage * 100);
+                        OnLogUpdate?.Invoke("[yellow]반격 준비![/yellow]");
+                    }
+                    break;
+                    
+                case CardType.Heal:
+                    int heal = Random.Range(card.minHeal, card.maxHeal + 1);
+                    int maxHP = 20 + (player.CON / 3);
+                    int actualHeal = Mathf.Min(heal, maxHP - player.HP);
+                    player.HP += actualHeal;
+                    OnLogUpdate?.Invoke($"[green]+{actualHeal} HP 회복![/green]");
+                    break;
+                    
+                case CardType.Buff:
+                    if (!playerBuffs.ContainsKey(card.buffType))
+                        playerBuffs[card.buffType] = 0;
+                    playerBuffs[card.buffType] += card.buffValue;
+                    OnLogUpdate?.Invoke($"[yellow]{card.buffType} +{card.buffValue} ({card.buffDuration}턴)[/yellow]");
+                    break;
+                    
+                case CardType.Special:
+                    if (card.minDamage > 0)
+                    {
+                        int specialDamage = Random.Range(card.minDamage, card.maxDamage + 1);
+                        currentMonster.currentHP -= specialDamage;
+                        OnLogUpdate?.Invoke($"[red]{specialDamage} 피해![/red]");
+                        
+                        if (card.lifeSteal > 0)
+                        {
+                            int stolen = (int)(specialDamage * card.lifeSteal);
+                            player.HP = Mathf.Min(player.HP + stolen, 20 + (player.CON / 3));
+                            OnLogUpdate?.Invoke($"[green]+{stolen} HP 흡수![/green]");
+                        }
+                    }
+                    break;
+            }
+        }
+        
+        void MonsterTurn()
+        {
+            if (currentMonster.currentHP <= 0)
+                return;
+            
+            // 기절 체크
+            if (monsterBuffs.ContainsKey("stun"))
+            {
+                OnLogUpdate?.Invoke($"[yellow]{currentMonster.name}은(는) 기절했다![/yellow]");
+                monsterBuffs["stun"]--;
+                if (monsterBuffs["stun"] <= 0)
+                    monsterBuffs.Remove("stun");
+                return;
+            }
+            
+            // 몬스터 AI
+            float hpPercent = (float)currentMonster.currentHP / currentMonster.hp;
+            
+            if (hpPercent < 0.3f && Random.Range(0f, 1f) < 0.4f)
+            {
+                // 체력이 낮으면 방어/회복
+                monsterBuffs["block"] = 5;
+                OnLogUpdate?.Invoke($"[red]{currentMonster.name}[/red]이(가) 방어 태세!");
+            }
+            else
+            {
+                // 공격
+                int damage = Random.Range(currentMonster.attack - 2, currentMonster.attack + 3);
+                
+                // 플레이어 방어력 체크
+                if (playerBuffs.ContainsKey("block"))
+                {
+                    int blocked = Mathf.Min(damage, playerBuffs["block"]);
+                    damage -= blocked;
+                    playerBuffs["block"] -= blocked;
+                    if (playerBuffs["block"] <= 0)
+                        playerBuffs.Remove("block");
+                    OnLogUpdate?.Invoke($"[blue]{blocked} 피해 방어![/blue]");
+                }
+                
+                player.HP -= damage;
+                OnLogUpdate?.Invoke($"[red]{currentMonster.name}[/red]의 공격! [red]-{damage} HP[/red]");
+                
+                // 반격 체크
+                if (playerBuffs.ContainsKey("counter") && damage > 0)
+                {
+                    int counterDmg = damage * playerBuffs["counter"] / 100;
+                    currentMonster.currentHP -= counterDmg;
+                    OnLogUpdate?.Invoke($"[yellow]반격! {counterDmg} 피해![/yellow]");
+                    playerBuffs.Remove("counter");
+                }
+            }
+        }
+        
+        void ProcessBuffs()
+        {
+            // 버프 지속시간 감소
+            var buffsToRemove = new List<string>();
+            foreach (var buff in playerBuffs.ToList())
+            {
+                if (buff.Key.EndsWith("_duration"))
+                {
+                    playerBuffs[buff.Key]--;
+                    if (playerBuffs[buff.Key] <= 0)
+                    {
+                        buffsToRemove.Add(buff.Key);
+                        buffsToRemove.Add(buff.Key.Replace("_duration", ""));
+                    }
+                }
+            }
+            
+            foreach (var buff in buffsToRemove)
+            {
+                playerBuffs.Remove(buff);
+            }
+        }
+        
+        bool CheckCombatEnd()
+        {
+            return player.HP <= 0 || currentMonster.currentHP <= 0;
+        }
+        
+        void EndCombat()
+        {
+            isInCombat = false;
+            
+            if (player.HP <= 0)
+            {
+                OnLogUpdate?.Invoke("[red][big]패배...[/big][/red]");
+                player.HP = 1; // 최소 HP 유지
+            }
+            else
+            {
+                OnLogUpdate?.Invoke($"[green][big]승리![/big][/green]");
+                
+                // 보상
+                player.exp += currentMonster.exp;
+                player.gold += currentMonster.gold;
+                OnLogUpdate?.Invoke($"[gold]경험치 +{currentMonster.exp}, 골드 +{currentMonster.gold}[/gold]");
+                
+                // 아이템 드롭 (20% 확률)
+                if (Random.Range(0f, 1f) < 0.2f)
+                {
+                    OnLogUpdate?.Invoke("[gold]아이템을 획득했습니다![/gold]");
+                    // TODO: 실제 아이템 추가
+                }
+            }
+            
+            OnCombatEnd?.Invoke();
+        }
+        
+        public bool TryTalk()
+        {
+            if (player.DIV >= currentMonster.talkRequireDIV)
+            {
+                OnLogUpdate?.Invoke($"[green]대화 성공! {currentMonster.name}은(는) 물러갔다.[/green]");
+                player.exp += currentMonster.exp / 2;
+                isInCombat = false;
+                OnCombatEnd?.Invoke();
+                return true;
+            }
+            else
+            {
+                OnLogUpdate?.Invoke($"[red]대화 실패! (요구 DIV: {currentMonster.talkRequireDIV})[/red]");
+                MonsterTurn();
+                return false;
+            }
+        }
+        
+        public bool TryFlee()
+        {
+            float fleeChance = 0.3f + (player.DEX * 0.05f);
+            if (Random.Range(0f, 1f) < fleeChance)
+            {
+                OnLogUpdate?.Invoke("[yellow]도망쳤다![/yellow]");
+                isInCombat = false;
+                OnCombatEnd?.Invoke();
+                return true;
+            }
+            else
+            {
+                OnLogUpdate?.Invoke("[red]도망 실패![/red]");
+                MonsterTurn();
+                return false;
+            }
+        }
+        
+        public List<CombatCard> GetHand()
+        {
+            return hand;
+        }
+    }
+    
+    // 전투 카드 클래스
+    [System.Serializable]
+    public class CombatCard
+    {
+        public string id;
+        public string name;
+        public string description;
+        public string icon;
+        public int energyCost;
+        public CardType cardType;
+        
+        // 공격 속성
+        public int minDamage;
+        public int maxDamage;
+        public int hitCount = 1;
+        public int stunSelf = 0;
+        
+        // 방어 속성
+        public int blockAmount;
+        public float counterDamage;
+        
+        // 회복 속성
+        public int minHeal;
+        public int maxHeal;
+        
+        // 버프 속성
+        public string buffType;
+        public int buffValue;
+        public int buffDuration;
+        
+        // 특수 속성
+        public float lifeSteal;
+        
+        public CombatCard Clone()
+        {
+            return (CombatCard)this.MemberwiseClone();
+        }
+    }
+    
+    public enum CardType
+    {
+        Attack,
+        Defense,
+        Heal,
+        Buff,
+        Special
+    }
+}

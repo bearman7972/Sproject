@@ -1,0 +1,153 @@
+// Version: v134 - Emergency fix for blank screen
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Sproject
+{
+    public class EmergencyUI : MonoBehaviour
+    {
+        void Start()
+        {
+            Debug.Log("[EmergencyUI] Creating emergency UI");
+            
+            // Find or create Canvas
+            var canvas = GameObject.Find("Canvas");
+            if (canvas == null)
+            {
+                Debug.LogError("[EmergencyUI] Canvas not found!");
+                return;
+            }
+            
+            // Create background panel
+            var panel = new GameObject("EmergencyPanel", typeof(RectTransform));
+            panel.transform.SetParent(canvas.transform, false);
+            
+            var panelImg = panel.AddComponent<Image>();
+            panelImg.color = new Color(0.1f, 0.1f, 0.15f, 1f);
+            
+            var panelRect = panel.GetComponent<RectTransform>();
+            panelRect.anchorMin = Vector2.zero;
+            panelRect.anchorMax = Vector2.one;
+            panelRect.offsetMin = Vector2.zero;
+            panelRect.offsetMax = Vector2.zero;
+            
+            // Create title
+            var titleObj = new GameObject("Title", typeof(RectTransform));
+            titleObj.transform.SetParent(panel.transform, false);
+            
+            var titleText = titleObj.AddComponent<Text>();
+            titleText.text = "Shaman Story";
+            titleText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            titleText.fontSize = 48;
+            titleText.color = Color.white;
+            titleText.alignment = TextAnchor.MiddleCenter;
+            
+            var titleRect = titleObj.GetComponent<RectTransform>();
+            titleRect.anchorMin = new Vector2(0.5f, 0.7f);
+            titleRect.anchorMax = new Vector2(0.5f, 0.7f);
+            titleRect.anchoredPosition = Vector2.zero;
+            titleRect.sizeDelta = new Vector2(400, 100);
+            
+            // Create start button
+            var buttonObj = new GameObject("StartButton", typeof(RectTransform));
+            buttonObj.transform.SetParent(panel.transform, false);
+            
+            var button = buttonObj.AddComponent<Button>();
+            var buttonImg = buttonObj.AddComponent<Image>();
+            buttonImg.color = new Color(0.2f, 0.3f, 0.2f, 1f);
+            
+            var buttonRect = buttonObj.GetComponent<RectTransform>();
+            buttonRect.anchorMin = new Vector2(0.5f, 0.5f);
+            buttonRect.anchorMax = new Vector2(0.5f, 0.5f);
+            buttonRect.anchoredPosition = Vector2.zero;
+            buttonRect.sizeDelta = new Vector2(200, 60);
+            
+            // Button text
+            var btnTextObj = new GameObject("ButtonText", typeof(RectTransform));
+            btnTextObj.transform.SetParent(buttonObj.transform, false);
+            
+            var btnText = btnTextObj.AddComponent<Text>();
+            btnText.text = "게임 시작";
+            btnText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            btnText.fontSize = 24;
+            btnText.color = Color.white;
+            btnText.alignment = TextAnchor.MiddleCenter;
+            
+            var btnTextRect = btnTextObj.GetComponent<RectTransform>();
+            btnTextRect.anchorMin = Vector2.zero;
+            btnTextRect.anchorMax = Vector2.one;
+            btnTextRect.offsetMin = Vector2.zero;
+            btnTextRect.offsetMax = Vector2.zero;
+            
+            // Add click handler
+            button.onClick.AddListener(() => {
+                Debug.Log("[EmergencyUI] Start button clicked");
+                
+                // Hide this panel
+                panel.SetActive(false);
+                
+                // Try to start game
+                var game = GetComponent<Game>();
+                if (game != null)
+                {
+                    Debug.Log("[EmergencyUI] Starting new game");
+                    game.StartNewGame();
+                }
+                else
+                {
+                    Debug.LogError("[EmergencyUI] Game component not found!");
+                }
+            });
+            
+            // Create F3 test button
+            var testButtonObj = new GameObject("TestButton", typeof(RectTransform));
+            testButtonObj.transform.SetParent(panel.transform, false);
+            
+            var testButton = testButtonObj.AddComponent<Button>();
+            var testButtonImg = testButtonObj.AddComponent<Image>();
+            testButtonImg.color = new Color(0.3f, 0.2f, 0.2f, 1f);
+            
+            var testButtonRect = testButtonObj.GetComponent<RectTransform>();
+            testButtonRect.anchorMin = new Vector2(0.5f, 0.35f);
+            testButtonRect.anchorMax = new Vector2(0.5f, 0.35f);
+            testButtonRect.anchoredPosition = Vector2.zero;
+            testButtonRect.sizeDelta = new Vector2(200, 60);
+            
+            // Test button text
+            var testTextObj = new GameObject("TestText", typeof(RectTransform));
+            testTextObj.transform.SetParent(testButtonObj.transform, false);
+            
+            var testText = testTextObj.AddComponent<Text>();
+            testText.text = "F3 전투 테스트";
+            testText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            testText.fontSize = 24;
+            testText.color = Color.white;
+            testText.alignment = TextAnchor.MiddleCenter;
+            
+            var testTextRect = testTextObj.GetComponent<RectTransform>();
+            testTextRect.anchorMin = Vector2.zero;
+            testTextRect.anchorMax = Vector2.one;
+            testTextRect.offsetMin = Vector2.zero;
+            testTextRect.offsetMax = Vector2.zero;
+            
+            // Add test click handler
+            testButton.onClick.AddListener(() => {
+                Debug.Log("[EmergencyUI] Test button clicked - simulating F3");
+                
+                // Simulate F3 press
+                var combatTester = GetComponent<CombatTester>();
+                if (combatTester != null)
+                {
+                    Debug.Log("[EmergencyUI] Found CombatTester, starting test combat");
+                    combatTester.SendMessage("StartDeckCombat");
+                }
+                else
+                {
+                    Debug.LogError("[EmergencyUI] CombatTester not found!");
+                }
+            });
+            
+            Debug.Log("[EmergencyUI] Emergency UI created successfully");
+        }
+    }
+}

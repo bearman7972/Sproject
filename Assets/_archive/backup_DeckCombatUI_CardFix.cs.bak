@@ -1,0 +1,170 @@
+// Version: v85 - Card Display Fix
+using UnityEngine;
+using UnityEngine.UI;
+using System.Collections.Generic;
+
+namespace Sproject
+{
+    public partial class DeckCombatUI : MonoBehaviour
+    {
+        // v85 - Force card creation and visibility
+        public void ForceCreateCards()
+        {
+            Debug.Log("[v85] ForceCreateCards called");
+            
+            if (cardHandContainer == null)
+            {
+                Debug.LogError("[v85] cardHandContainer is null!");
+                return;
+            }
+            
+            // Create test cards if no cards exist
+            if (handCards == null || handCards.Count == 0)
+            {
+                Debug.Log("[v85] Creating 5 test cards");
+                handCards = new List<GameObject>();
+                
+                for (int i = 0; i < 5; i++)
+                {
+                    var card = CreateTestCard(i);
+                    handCards.Add(card);
+                }
+            }
+            
+            // Make sure container is visible
+            cardHandContainer.gameObject.SetActive(true);
+            
+            // Force update layout
+            LayoutRebuilder.ForceRebuildLayoutImmediate(cardHandContainer.GetComponent<RectTransform>());
+        }
+        
+        GameObject CreateTestCard(int index)
+        {
+            Debug.Log($"[v85] Creating test card {index}");
+            
+            GameObject cardObj = new GameObject($"TestCard_{index}");
+            cardObj.transform.SetParent(cardHandContainer, false);
+            
+            // Add image
+            var image = cardObj.AddComponent<Image>();
+            Color[] cardColors = { Color.red, Color.blue, Color.green, Color.yellow, Color.magenta };
+            image.color = cardColors[index % cardColors.Length] * 0.8f;
+            
+            // Set size
+            var rect = cardObj.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(110, 150);
+            
+            // Add card content
+            GameObject contentObj = new GameObject("Content");
+            contentObj.transform.SetParent(cardObj.transform, false);
+            
+            var contentRect = contentObj.AddComponent<RectTransform>();
+            contentRect.anchorMin = Vector2.zero;
+            contentRect.anchorMax = Vector2.one;
+            contentRect.offsetMin = new Vector2(5, 5);
+            contentRect.offsetMax = new Vector2(-5, -5);
+            
+            var text = contentObj.AddComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.text = $"카드 {index + 1}\n\n⚔️\n공격: {5 + index}\n방어: {3 + index}\n\n클릭하세요";
+            text.fontSize = 12;
+            text.color = Color.white;
+            text.alignment = TextAnchor.MiddleCenter;
+            
+            // Add outline for visibility
+            var outline = cardObj.AddComponent<Outline>();
+            outline.effectColor = Color.black;
+            outline.effectDistance = new Vector2(2, 2);
+            
+            // Add button
+            var button = cardObj.AddComponent<Button>();
+            int capturedIndex = index;
+            button.onClick.AddListener(() => {
+                Debug.Log($"[v85] Card {capturedIndex} clicked!");
+                OnTestCardClick(capturedIndex, cardObj);
+            });
+            
+            // Add hover effect
+            var colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = Color.yellow;
+            colors.pressedColor = Color.green;
+            button.colors = colors;
+            
+            return cardObj;
+        }
+        
+        void OnTestCardClick(int index, GameObject cardObj)
+        {
+            Debug.Log($"[v85] Processing card {index} click");
+            
+            // Check if we can place cards
+            if (selectedCards == null)
+                selectedCards = new List<CombatCard>();
+            
+            if (selectedCards.Count >= 3)
+            {
+                Debug.Log("[v85] Already placed 3 cards");
+                return;
+            }
+            
+            // Find empty slot
+            int targetSlot = selectedCards.Count;
+            
+            // Move card to slot
+            if (playerSlots != null && targetSlot < playerSlots.Length && playerSlots[targetSlot] != null)
+            {
+                Debug.Log($"[v85] Moving card to slot {targetSlot}");
+                
+                // Create placeholder card data
+                var dummyCard = new CombatCard
+                {
+                    name = $"Card {index + 1}",
+                    icon = "⚔️",
+                    damage = 5 + index,
+                    defense = 3 + index,
+                    successRate = 0.8f
+                };
+                selectedCards.Add(dummyCard);
+                
+                // Move visual card to slot
+                cardObj.transform.SetParent(playerSlots[targetSlot], false);
+                
+                var rect = cardObj.GetComponent<RectTransform>();
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+                
+                // Update placement text
+                if (placedCardsInfoText != null)
+                {
+                    placedCardsInfoText.text = $"배치된 카드: {selectedCards.Count}/3";
+                }
+                
+                // Disable further clicks on this card
+                var button = cardObj.GetComponent<Button>();
+                if (button != null)
+                    button.interactable = false;
+            }
+        }
+        
+        // v85 - Fix card display on phase change
+        public void FixCardDisplay()
+        {
+            Debug.Log("[v85] FixCardDisplay called");
+            
+            // Ensure we have cards to display
+            if (combatSystem != null && combatSystem.PlayerHand != null && combatSystem.PlayerHand.Count > 0)
+            {
+                Debug.Log($"[v85] Found {combatSystem.PlayerHand.Count} cards in hand");
+                UpdateHandDisplay();
+            }
+            else
+            {
+                Debug.Log("[v85] No cards in hand, creating test cards");
+                ForceCreateCards();
+            }
+        }
+    }
+}

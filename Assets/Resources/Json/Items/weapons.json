@@ -1,0 +1,17 @@
+{
+  "items": [
+    {
+      "id": "sword_basic",
+      "name": "Iron Sword",
+      "tag": "weapon",
+      "power": 5,
+      "price": 100,
+      "stats": {
+        "STR": 2,
+        "ATK": 5
+      },
+      "spiritAffinity": "normal",
+      "desc": "A simple iron sword."
+    }
+  ]
+}

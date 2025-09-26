@@ -1,0 +1,56 @@
+{
+  "id": "wolf_encounter",
+  "type": "Short",
+  "appearance": 40,
+  "progressGain": 3,
+  "conditions": [
+    {
+      "mode": "AND",
+      "entries": [
+        {
+          "kind": "progress",
+          "key": "",
+          "op": ">=",
+          "value": 10
+        }
+      ]
+    }
+  ],
+  "paragraphs": [
+    {
+      "id": "start",
+      "text": "어두운 숲 속에서 으르렁거리는 소리가 들려온다.\n붉은 눈의 거대한 늑대가 당신을 노려보고 있다!\n\n날카로운 송곳니가 달빛에 반짝인다."
+    }
+  ],
+  "choices": [
+    {
+      "id": "fight",
+      "text": "싸운다",
+      "choiceType": "Continue",
+      "basePoint": 0,
+      "statKey": "",
+      "skillKey": "",
+      "nextId": ""
+    },
+    {
+      "id": "escape",
+      "text": "도망친다",
+      "choiceType": "Continue",
+      "basePoint": 0,
+      "statKey": "",
+      "skillKey": "",
+      "nextId": ""
+    },
+    {
+      "id": "talk",
+      "text": "늑대와 교감을 시도한다",
+      "choiceType": "Continue",
+      "basePoint": 0,
+      "statKey": "",
+      "skillKey": "",
+      "nextId": ""
+    }
+  ],
+  "rewards": [],
+  "penalties": []
+}

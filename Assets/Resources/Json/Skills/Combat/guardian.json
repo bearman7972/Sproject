@@ -1,0 +1,22 @@
+{
+  "id": "guardian",
+  "name": "수호자",
+  "tag": "combat",
+  "level": 1,
+  "description": "방어력 +2. 철벽의 수호.",
+  "triggers": [
+    {
+      "type": "onDamaged",
+      "value": 0,
+      "chance": 30
+    }
+  ],
+  "effects": [
+    {
+      "type": "buff",
+      "target": "self",
+      "value": 2,
+      "duration": 3
+    }
+  ]
+}

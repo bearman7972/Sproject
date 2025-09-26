@@ -1,0 +1,27 @@
+{
+  "stories": [
+    {
+      "id": "tutorial_1",
+      "type": "Short",
+      "appearance": 1,
+      "progressGain": 2,
+      "conditions": [],
+      "paragraphs": [
+        "You wake up in a small village. The morning sun casts long shadows across the cobblestone path."
+      ],
+      "choices": [
+        {
+          "id": "c1",
+          "textKey": "Look around",
+          "choiceType": "Continue",
+          "basePoint": 0,
+          "statKey": "",
+          "skillKey": "",
+          "nextId": ""
+        }
+      ],
+      "rewards": [],
+      "penalties": []
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+// Version: v153 - CardCombat Integration with Game
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Sproject
+{
+    public partial class Game
+    {
+        // CardCombat 시스템
+        public CardCombatSystem cardCombatSystem;
+        private CardCombatUI cardCombatUI;  // v230 - CardCombatUI 사용
+        
+        // CardCombat 시작 (기본 버전)
+        public void StartCardCombat(Monster monster)
+        {
+            Debug.Log($"[CardCombat] Starting combat vs {monster.name}");
+            
+            // v165: Get reference instead of new
+            if (cardCombatSystem == null)
+            {
+                // Try to find existing instance
+                cardCombatSystem = FindObjectOfType<CardCombatSystem>();
+                
+                // If not found, create on GameRoot
+                if (cardCombatSystem == null)
+                {
+                    var gameRoot = GameObject.Find("GameRoot");
+                    if (gameRoot == null)
+                    {
+                        gameRoot = new GameObject("GameRoot");
+                    }
+                    cardCombatSystem = gameRoot.AddComponent<CardCombatSystem>();
+                    Debug.Log("[v165] CardCombatSystem component added to GameRoot");
+                }
+                
+                // Initialize with player and inventory
+                cardCombatSystem.Initialize(player, inventorySystem);
+                Debug.Log("[v165] CardCombatSystem initialized");
+            }
+            
+            // UI 초기화 - v230 CardCombatUI 사용
+            if (cardCombatUI == null)
+            {
+                var uiGO = GameObject.Find("CardCombatUI");
+                if (uiGO == null)
+                {
+                    uiGO = new GameObject("CardCombatUI");
+                    cardCombatUI = uiGO.AddComponent<CardCombatUI>();
+                    Debug.Log("[CardCombat] CardCombatUI component created");
+                }
+                else
+                {
+                    cardCombatUI = uiGO.GetComponent<CardCombatUI>();
+                    if (cardCombatUI == null)
+                    {
+                        cardCombatUI = uiGO.AddComponent<CardCombatUI>();
+                        Debug.Log("[CardCombat] CardCombatUI component added to existing object");
+                    }
+                }
+            }
+            
+            // 전투 콜백 설정
+            cardCombatSystem.onCombatEnd = OnCardCombatEnd;
+            
+            // 스토리 UI 숨기기
+            if (gamePlayPanel != null)
+                gamePlayPanel.SetActive(false);
+            
+            // 전투 시작 - v230 CardCombatUI 사용
+            cardCombatSystem.StartCombat(monster);
+            cardCombatUI.Initialize(cardCombatSystem);
+            
+            Debug.Log("[CardCombat] CardCombatUI initialized successfully");
+        }
+        
+        // 연출과 함께 시작 - v150의 메서드를 오버라이드
+        void StartCardCombatWithIntro()
+        {
+            Debug.Log("[CardCombat v153] Starting combat with intro");
+            
+            // 몬스터 생성
+            var monster = GetCurrentMonster();
+            
+            // 전투 연출 표시
+            StartCoroutine(ShowCardCombatIntroAndStart(monster));
+        }
+        
+        // F3 테스트용 - CardCombat로 통합
+        void StartCardTestCombatWithIntro()
+        {
+            Debug.Log("[CardCombat v153] F3 Test - Starting test combat");
+            
+            // 테스트 몬스터
+            var monster = new Monster
+            {
+                id = "test_goblin",
+                name = "테스트 고블린",
+                cp = 10,
+                hp = 30,
+                currentHP = 30,
+                attack = 8,
+                defense = 5,
+                exp = 100,
+                gold = 50
+            };
+            
+            StartCoroutine(ShowCardCombatIntroAndStart(monster));
+        }
+        
+        // 전투 연출 코루틴
+        IEnumerator ShowCardCombatIntroAndStart(Monster monster)
+        {
+            // FIGHT! 텍스트 표시
+            var canvas = UIHelper.GetCanvas();
+            
+            // 검은 배경
+            var blackBg = new GameObject("CombatIntroBG");
+            blackBg.transform.SetParent(canvas.transform, false);
+            var bgRect = blackBg.AddComponent<RectTransform>();
+            bgRect.anchorMin = Vector2.zero;
+            bgRect.anchorMax = Vector2.one;
+            bgRect.offsetMin = Vector2.zero;
+            bgRect.offsetMax = Vector2.zero;
+            
+            var bgImage = blackBg.AddComponent<Image>();
+            bgImage.color = new Color(0, 0, 0, 0);
+            
+            // FIGHT! 텍스트
+            var fightText = new GameObject("FightText");
+            fightText.transform.SetParent(blackBg.transform, false);
+            var textRect = fightText.AddComponent<RectTransform>();
+            textRect.anchorMin = new Vector2(0.5f, 0.5f);
+            textRect.anchorMax = new Vector2(0.5f, 0.5f);
+            textRect.anchoredPosition = Vector2.zero;
+            textRect.sizeDelta = new Vector2(600, 200);
+            
+            var text = fightText.AddComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.text = "FIGHT!";
+            text.fontSize = 120;
+            text.color = new Color(1, 0.2f, 0.2f, 0);
+            text.alignment = TextAnchor.MiddleCenter;
+            
+            // 페이드 인
+            float fadeTime = 0.3f;
+            float elapsed = 0;
+            
+            while (elapsed < fadeTime)
+            {
+                elapsed += Time.deltaTime;
+                float t = elapsed / fadeTime;
+                bgImage.color = new Color(0, 0, 0, t * 0.8f);
+                text.color = new Color(1, 0.2f, 0.2f, t);
+                yield return null;
+            }
+            
+            // 잠시 대기
+            yield return new WaitForSeconds(0.8f);
+            
+            // 스케일 업 & 페이드 아웃
+            float scaleTime = 0.5f;
+            elapsed = 0;
+            Vector3 startScale = Vector3.one;
+            
+            while (elapsed < scaleTime)
+            {
+                elapsed += Time.deltaTime;
+                float t = elapsed / scaleTime;
+                textRect.localScale = Vector3.Lerp(startScale, startScale * 1.5f, t);
+                text.color = new Color(1, 0.2f, 0.2f, 1 - t);
+                bgImage.color = new Color(0, 0, 0, 0.8f * (1 - t));
+                yield return null;
+            }
+            
+            // 정리
+            Destroy(blackBg);
+            
+            // 실제 전투 시작
+            StartCardCombat(monster);
+        }
+        
+        // 전투 종료 콜백
+        void OnCardCombatEnd(Monster monster, bool victory)
+        {
+            Debug.Log($"[CardCombat] Combat ended - Victory: {victory}");
+            
+            // UI 정리 - v207 SimpleCombatUI는 자체적으로 정리됨
+            // simpleCombatUI는 EndCombat에서 자기 자신을 삭제함
+            
+            // 스토리 UI 복원
+            if (gamePlayPanel != null)
+            {
+                gamePlayPanel.SetActive(true);
+            }
+            
+            // 결과 처리
+            if (victory)
+            {
+                feedbackSystem?.ShowSuccess("전투 승리!");
+                feedbackSystem?.ShowFloatingText($"+{monster.exp} EXP, +{monster.gold} Gold", 
+                    Vector3.zero, Color.yellow, 24);
+                
+                // 컬렉션 등록
+                if (collectionSystem != null)
+                    collectionSystem.RegisterMonster(monster.id, true);
+            }
+            else
+            {
+                feedbackSystem?.ShowFailure("전투 패배...");
+                player.HP = Mathf.Max(1, player.HP); // 최소 1 HP 유지
+            }
+            
+            // 진행도 증가
+            player.progress += 2;
+            
+            // 다음 스토리
+            storyEngine.ProcessChoice(0);
+            UpdateDisplay();
+        }
+    }
+}

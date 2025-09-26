@@ -1,0 +1,95 @@
+[
+  {
+    "id": "sub_merchant_quest",
+    "text": "부유한 상인이 당신을 찾습니다. '특별한 임무가 있소. 보상은 충분히 하겠소.'",
+    "type": 1,
+    "progressGain": 8,
+    "conditions": [{"type": "progress", "minValue": 25}, {"type": "fame", "minValue": 10}],
+    "choices": [
+      {
+        "text": "임무를 수락한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "gold", "value": 150}, {"type": "exp", "value": 80}],
+        "failPenalties": []
+      },
+      {
+        "text": "더 많은 보상을 요구한다",
+        "stat": "DIV",
+        "baseChance": 45,
+        "successRewards": [{"type": "gold", "value": 250}],
+        "failPenalties": [{"type": "fame", "value": -5}]
+      },
+      {
+        "text": "거절한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [],
+        "failPenalties": []
+      }
+    ],
+    "rewards": [{"type": "exp", "value": 50}]
+  },
+  {
+    "id": "sub_noble_rescue",
+    "text": "귀족의 딸이 납치되었습니다! 왕국이 구출자를 찾고 있습니다.",
+    "type": 1,
+    "progressGain": 10,
+    "conditions": [{"type": "progress", "minValue": 40}, {"type": "level", "minValue": 5}],
+    "choices": [
+      {
+        "text": "즉시 구출에 나선다",
+        "stat": "STR",
+        "baseChance": 35,
+        "successRewards": [{"type": "fame", "value": 30}, {"type": "gold", "value": 500}],
+        "failPenalties": [{"type": "hp", "value": -25}]
+      },
+      {
+        "text": "정보를 먼저 수집한다",
+        "stat": "INT",
+        "baseChance": 60,
+        "successRewards": [{"type": "fame", "value": 20}, {"type": "gold", "value": 300}],
+        "failPenalties": [{"type": "hp", "value": -10}]
+      },
+      {
+        "text": "다른 모험가와 협력한다",
+        "stat": "DIV",
+        "baseChance": 70,
+        "successRewards": [{"type": "fame", "value": 15}, {"type": "gold", "value": 200}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": [{"type": "exp", "value": 100}]
+  },
+  {
+    "id": "sub_ancient_prophecy",
+    "text": "고대의 예언이 당신을 가리킵니다. '선택받은 자가 나타났도다...'",
+    "type": 1,
+    "progressGain": 12,
+    "conditions": [{"type": "progress", "minValue": 60}, {"type": "DIV", "minValue": 8}],
+    "choices": [
+      {
+        "text": "운명을 받아들인다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "skill", "key": "chosen_one", "value": 1}, {"type": "fame", "value": 25}],
+        "failPenalties": []
+      },
+      {
+        "text": "운명에 저항한다",
+        "stat": "MNT",
+        "baseChance": 40,
+        "successRewards": [{"type": "exp", "value": 150}, {"type": "infamy", "value": 10}],
+        "failPenalties": [{"type": "mp", "value": -15}]
+      },
+      {
+        "text": "더 알아본다",
+        "stat": "INT",
+        "baseChance": 65,
+        "successRewards": [{"type": "exp", "value": 100}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  }
+]

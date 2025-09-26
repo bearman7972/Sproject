@@ -1,0 +1,17 @@
+{
+  "skills": [
+    {
+      "id": "basic_attack",
+      "name": "Basic Attack",
+      "tag": "combat",
+      "level": 1,
+      "triggers": [],
+      "effects": [
+        {
+          "type": "damage",
+          "value": 10
+        }
+      ]
+    }
+  ]
+}

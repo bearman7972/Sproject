@@ -1,0 +1,115 @@
+{
+  "stories": [
+    {
+      "id": "village_start",
+      "text": "평화로운 마을에서 새로운 모험이 시작됩니다. 마을 광장에는 상인들이 모여있고, 여관에서는 음악 소리가 들려옵니다.",
+      "type": "Short",
+      "imageKey": "village",
+      "progressGain": 2,
+      "choices": [
+        {
+          "text": "상인과 거래한다",
+          "stat": "",
+          "baseChance": 100,
+          "successRewards": [
+            {"type": "exp", "value": 5}
+          ]
+        },
+        {
+          "text": "여관에서 정보를 수집한다",
+          "stat": "DIV",
+          "baseChance": 60,
+          "successRewards": [
+            {"type": "exp", "value": 10},
+            {"type": "fame", "value": 2}
+          ],
+          "failPenalties": [
+            {"type": "gold", "value": -5}
+          ]
+        },
+        {
+          "text": "마을을 떠난다",
+          "stat": "",
+          "baseChance": 100,
+          "successRewards": [
+            {"type": "exp", "value": 3}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "forest_encounter",
+      "text": "울창한 숲 속, 나뭇가지 사이로 햇빛이 비칩니다. 멀리서 늑대 울음소리가 들려옵니다.",
+      "type": "Short",
+      "imageKey": "forest",
+      "progressGain": 3,
+      "choices": [
+        {
+          "text": "조심스럽게 전진한다",
+          "stat": "DEX",
+          "baseChance": 50,
+          "successRewards": [
+            {"type": "exp", "value": 15}
+          ],
+          "failPenalties": [
+            {"type": "hp", "value": -5}
+          ]
+        },
+        {
+          "text": "큰 소리로 위협한다",
+          "stat": "STR",
+          "baseChance": 60,
+          "successRewards": [
+            {"type": "exp", "value": 10},
+            {"type": "infamy", "value": 3}
+          ],
+          "failPenalties": [
+            {"type": "hp", "value": -10}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cave_treasure",
+      "text": "어두운 동굴 깊은 곳에서 보물상자를 발견했습니다! 하지만 함정의 흔적이 보입니다.",
+      "type": "Sub",
+      "imageKey": "cave",
+      "progressGain": 5,
+      "choices": [
+        {
+          "text": "함정을 해체하고 상자를 연다",
+          "stat": "INT",
+          "baseChance": 40,
+          "successRewards": [
+            {"type": "gold", "value": 100},
+            {"type": "exp", "value": 30},
+            {"type": "item", "key": "gem_ruby", "value": 1}
+          ],
+          "failPenalties": [
+            {"type": "hp", "value": -20}
+          ]
+        },
+        {
+          "text": "힘으로 상자를 부순다",
+          "stat": "STR",
+          "baseChance": 70,
+          "successRewards": [
+            {"type": "gold", "value": 50},
+            {"type": "exp", "value": 20}
+          ],
+          "failPenalties": [
+            {"type": "hp", "value": -15}
+          ]
+        },
+        {
+          "text": "포기하고 돌아간다",
+          "stat": "",
+          "baseChance": 100,
+          "successRewards": [
+            {"type": "exp", "value": 5}
+          ]
+        }
+      ]
+    }
+  ]
+}

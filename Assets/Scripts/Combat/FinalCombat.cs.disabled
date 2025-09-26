@@ -1,0 +1,279 @@
+// Version: v213 - FINAL WORKING COMBAT
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+using System.Collections;
+
+namespace Sproject
+{
+    public class FinalCombat : MonoBehaviour
+    {
+        private static FinalCombat instance;
+        private GameObject combatUI;
+        private bool isActive = false;
+        
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void ForceCreate()
+        {
+            Debug.Log("[v213] Force creating FinalCombat");
+            var go = GameObject.Find("CombatSystemTester");
+            if (go == null)
+            {
+                go = new GameObject("CombatForce");
+            }
+            
+            instance = go.GetComponent<FinalCombat>();
+            if (instance == null)
+            {
+                instance = go.AddComponent<FinalCombat>();
+            }
+        }
+        
+        void Awake()
+        {
+            if (instance != null && instance != this)
+            {
+                Destroy(this);
+                return;
+            }
+            instance = this;
+            Debug.Log("[v213] FinalCombat AWAKE!");
+        }
+        
+        void Start()
+        {
+            Debug.Log("[v213] FinalCombat START - Press F3!");
+            
+            // 즉시 시작 메시지 표시
+            ShowStartMessage();
+        }
+        
+        void ShowStartMessage()
+        {
+            if (combatUI != null) return;
+            
+            combatUI = new GameObject("StartUI");
+            var canvas = combatUI.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 999;
+            
+            combatUI.AddComponent<CanvasScaler>();
+            combatUI.AddComponent<GraphicRaycaster>();
+            
+            // 안내 텍스트
+            var textObj = new GameObject("InfoText");
+            textObj.transform.SetParent(combatUI.transform, false);
+            
+            var text = textObj.AddComponent<Text>();
+            text.text = "PRESS F3 TO START COMBAT\n\n전투 시작: F3\n전투 종료: F5";
+            text.fontSize = 48;
+            text.color = Color.yellow;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            
+            var rect = textObj.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(800, 400);
+            rect.anchoredPosition = Vector2.zero;
+            
+            Debug.Log("[v213] Start message shown!");
+        }
+        
+        void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.F3))
+            {
+                Debug.Log("[v213] F3 PRESSED!");
+                StartBattle();
+            }
+            
+            if (Input.GetKeyDown(KeyCode.F5))
+            {
+                Debug.Log("[v213] F5 PRESSED!");
+                EndBattle();
+            }
+            
+            // 매 프레임 상태 체크
+            if (Time.frameCount % 60 == 0)
+            {
+                Debug.Log($"[v213] Running... Active: {isActive}");
+            }
+        }
+        
+        void StartBattle()
+        {
+            Debug.Log("[v213] === STARTING BATTLE ===");
+            
+            // 기존 UI 제거
+            if (combatUI != null)
+            {
+                Destroy(combatUI);
+            }
+            
+            // 전투 UI 생성
+            combatUI = new GameObject("BattleUI");
+            var canvas = combatUI.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 100;
+            
+            var scaler = combatUI.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            
+            combatUI.AddComponent<GraphicRaycaster>();
+            
+            // 배경
+            var bg = new GameObject("Background");
+            bg.transform.SetParent(combatUI.transform, false);
+            var bgImage = bg.AddComponent<Image>();
+            bgImage.color = new Color(0.1f, 0.1f, 0.2f, 0.95f);
+            
+            var bgRect = bg.GetComponent<RectTransform>();
+            bgRect.anchorMin = Vector2.zero;
+            bgRect.anchorMax = Vector2.one;
+            bgRect.offsetMin = Vector2.zero;
+            bgRect.offsetMax = Vector2.zero;
+            
+            // 몬스터
+            CreateMonster();
+            
+            // 카드들
+            CreateCards();
+            
+            // 버튼들
+            CreateButtons();
+            
+            isActive = true;
+            Debug.Log("[v213] Battle UI created!");
+        }
+        
+        void CreateMonster()
+        {
+            var monster = new GameObject("Monster");
+            monster.transform.SetParent(combatUI.transform, false);
+            
+            var image = monster.AddComponent<Image>();
+            image.color = Color.red;
+            
+            var rect = monster.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(200, 300);
+            rect.anchoredPosition = new Vector2(0, 150);
+            
+            var button = monster.AddComponent<Button>();
+            button.onClick.AddListener(() => {
+                Debug.Log("[v213] Monster clicked!");
+                image.color = Color.yellow;
+                StartCoroutine(ResetColor(image, Color.red));
+            });
+            
+            // 몬스터 텍스트
+            var text = new GameObject("MonsterText");
+            text.transform.SetParent(monster.transform, false);
+            var tmp = text.AddComponent<Text>();
+            tmp.text = "MONSTER\nHP: 100\n\nCLICK ME!";
+            tmp.fontSize = 24;
+            tmp.color = Color.white;
+            tmp.alignment = TextAnchor.MiddleCenter;
+            tmp.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            
+            var textRect = text.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+        }
+        
+        void CreateCards()
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                var card = new GameObject($"Card{i}");
+                card.transform.SetParent(combatUI.transform, false);
+                
+                var image = card.AddComponent<Image>();
+                image.color = new Color(0.8f, 0.7f, 0.5f);
+                
+                var rect = card.GetComponent<RectTransform>();
+                rect.sizeDelta = new Vector2(100, 140);
+                rect.anchoredPosition = new Vector2(-250 + i * 120, -200);
+                
+                int cardNum = i;
+                var button = card.AddComponent<Button>();
+                button.onClick.AddListener(() => {
+                    Debug.Log($"[v213] Card {cardNum} clicked!");
+                    image.color = Color.green;
+                    StartCoroutine(ResetColor(image, new Color(0.8f, 0.7f, 0.5f)));
+                });
+                
+                // 카드 텍스트
+                var text = new GameObject("CardText");
+                text.transform.SetParent(card.transform, false);
+                var tmp = text.AddComponent<Text>();
+                tmp.text = $"CARD {i}\n\nDamage: 5\nCost: 2";
+                tmp.fontSize = 14;
+                tmp.color = Color.black;
+                tmp.alignment = TextAnchor.MiddleCenter;
+                tmp.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                
+                var textRect = text.GetComponent<RectTransform>();
+                textRect.anchorMin = Vector2.zero;
+                textRect.anchorMax = Vector2.one;
+                textRect.offsetMin = Vector2.zero;
+                textRect.offsetMax = Vector2.zero;
+            }
+        }
+        
+        void CreateButtons()
+        {
+            // End Turn 버튼
+            var endTurn = new GameObject("EndTurn");
+            endTurn.transform.SetParent(combatUI.transform, false);
+            
+            var image = endTurn.AddComponent<Image>();
+            image.color = Color.blue;
+            
+            var rect = endTurn.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(150, 50);
+            rect.anchoredPosition = new Vector2(400, -200);
+            
+            var button = endTurn.AddComponent<Button>();
+            button.onClick.AddListener(() => {
+                Debug.Log("[v213] End Turn clicked!");
+            });
+            
+            var text = new GameObject("ButtonText");
+            text.transform.SetParent(endTurn.transform, false);
+            var tmp = text.AddComponent<Text>();
+            tmp.text = "END TURN";
+            tmp.fontSize = 20;
+            tmp.color = Color.white;
+            tmp.alignment = TextAnchor.MiddleCenter;
+            tmp.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            
+            var textRect = text.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+        }
+        
+        IEnumerator ResetColor(Image img, Color original)
+        {
+            yield return new WaitForSeconds(0.3f);
+            img.color = original;
+        }
+        
+        void EndBattle()
+        {
+            Debug.Log("[v213] Ending battle");
+            
+            if (combatUI != null)
+            {
+                Destroy(combatUI);
+                combatUI = null;
+            }
+            
+            isActive = false;
+            ShowStartMessage();
+        }
+    }
+}

@@ -1,0 +1,467 @@
+[
+  {
+    "id": "start_adventure",
+    "text": "당신은 샤먼의 후예로서 여정을 시작합니다. 앞에는 세 갈래 길이 펼쳐져 있습니다.",
+    "typeNum": 0,
+    "progressGain": 2,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "마을로 향한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "gold", "value": 10}],
+        "failPenalties": []
+      },
+      {
+        "text": "숲으로 들어간다",
+        "stat": "STR",
+        "baseChance": 60,
+        "successRewards": [{"type": "exp", "value": 15}],
+        "failPenalties": [{"type": "hp", "value": -2}]
+      },
+      {
+        "text": "동굴을 탐험한다",
+        "stat": "INT",
+        "baseChance": 50,
+        "successRewards": [{"type": "exp", "value": 20}, {"type": "gold", "value": 15}],
+        "failPenalties": [{"type": "hp", "value": -3}]
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "village_elder",
+    "text": "마을 장로가 당신을 부릅니다. '젊은이여, 우리 마을에 이상한 일이 일어나고 있소.'",
+    "typeNum": 0,
+    "progressGain": 2,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "도움을 제안한다",
+        "stat": "DIV",
+        "baseChance": 70,
+        "successRewards": [{"type": "fame", "value": 5}, {"type": "exp", "value": 10}],
+        "failPenalties": []
+      },
+      {
+        "text": "보상을 요구한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "gold", "value": 20}, {"type": "infamy", "value": 2}],
+        "failPenalties": []
+      },
+      {
+        "text": "무시하고 떠난다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 5}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "merchant_encounter",
+    "text": "떠돌이 상인이 당신을 부릅니다. '특별한 물건들이 있소! 구경해보시오!'",
+    "typeNum": 0,
+    "progressGain": 1,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "상인과 거래한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [],
+        "failPenalties": []
+      },
+      {
+        "text": "물건을 훔친다",
+        "stat": "DEX",
+        "baseChance": 30,
+        "successRewards": [{"type": "gold", "value": 50}, {"type": "infamy", "value": 10}],
+        "failPenalties": [{"type": "hp", "value": -5}, {"type": "infamy", "value": 5}]
+      },
+      {
+        "text": "지나간다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 3}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "spirit_encounter",
+    "text": "정령이 나타났습니다. 반투명한 빛이 당신 주위를 맴돕니다.",
+    "typeNum": 0,
+    "progressGain": 3,
+    "conditions": [{"type": "progress", "minValue": 10}],
+    "choices": [
+      {
+        "text": "정령과 교감한다",
+        "stat": "DIV",
+        "baseChance": 50,
+        "successRewards": [{"type": "mp", "value": 10}, {"type": "exp", "value": 30}],
+        "failPenalties": [{"type": "mp", "value": -5}]
+      },
+      {
+        "text": "정령을 흡수한다",
+        "stat": "MNT",
+        "baseChance": 40,
+        "successRewards": [{"type": "mp", "value": 15}, {"type": "infamy", "value": 5}],
+        "failPenalties": [{"type": "hp", "value": -10}]
+      },
+      {
+        "text": "경계하며 물러난다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 10}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "bandit_ambush",
+    "text": "산적들이 길을 막습니다! '목숨이 아까우면 가진 것을 내놓아라!'",
+    "typeNum": 0,
+    "progressGain": 3,
+    "conditions": [{"type": "progress", "minValue": 15}],
+    "choices": [
+      {
+        "text": "전투를 시작한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [],
+        "failPenalties": []
+      },
+      {
+        "text": "협상한다",
+        "stat": "DIV",
+        "baseChance": 55,
+        "successRewards": [{"type": "exp", "value": 20}],
+        "failPenalties": [{"type": "gold", "value": -30}]
+      },
+      {
+        "text": "도망친다",
+        "stat": "DEX",
+        "baseChance": 65,
+        "successRewards": [{"type": "exp", "value": 15}],
+        "failPenalties": [{"type": "hp", "value": -8}, {"type": "gold", "value": -20}]
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "mysterious_cave",
+    "text": "신비한 동굴을 발견했습니다. 안에서 이상한 빛이 새어나옵니다.",
+    "typeNum": 0,
+    "progressGain": 3,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "조심스럽게 탐험한다",
+        "stat": "INT",
+        "baseChance": 60,
+        "successRewards": [{"type": "gold", "value": 50}, {"type": "exp", "value": 25}],
+        "failPenalties": [{"type": "hp", "value": -7}]
+      },
+      {
+        "text": "빛의 근원을 찾는다",
+        "stat": "DIV",
+        "baseChance": 45,
+        "successRewards": [{"type": "item", "key": "magic_crystal", "value": 1}, {"type": "exp", "value": 35}],
+        "failPenalties": [{"type": "mp", "value": -8}]
+      },
+      {
+        "text": "입구만 확인하고 떠난다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 8}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "wounded_traveler",
+    "text": "부상당한 여행자가 길가에 쓰러져 있습니다. 숨을 가쁘게 쉬고 있습니다.",
+    "typeNum": 0,
+    "progressGain": 2,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "치료해준다",
+        "stat": "INT",
+        "baseChance": 70,
+        "successRewards": [{"type": "fame", "value": 10}, {"type": "gold", "value": 25}],
+        "failPenalties": [{"type": "hp", "value": -3}]
+      },
+      {
+        "text": "소지품을 뒤진다",
+        "stat": "DEX",
+        "baseChance": 50,
+        "successRewards": [{"type": "gold", "value": 40}, {"type": "infamy", "value": 8}],
+        "failPenalties": [{"type": "fame", "value": -5}]
+      },
+      {
+        "text": "도움을 구하러 간다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "fame", "value": 5}, {"type": "exp", "value": 10}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "ancient_ruins",
+    "text": "고대 유적을 발견했습니다. 벽에는 해독할 수 없는 문자가 새겨져 있습니다.",
+    "typeNum": 0,
+    "progressGain": 4,
+    "conditions": [{"type": "progress", "minValue": 20}],
+    "choices": [
+      {
+        "text": "문자를 해독한다",
+        "stat": "INT",
+        "baseChance": 40,
+        "successRewards": [{"type": "exp", "value": 50}, {"type": "skill", "key": "ancient_knowledge", "value": 1}],
+        "failPenalties": [{"type": "mp", "value": -10}]
+      },
+      {
+        "text": "보물을 찾는다",
+        "stat": "DEX",
+        "baseChance": 55,
+        "successRewards": [{"type": "gold", "value": 80}, {"type": "item", "key": "ancient_relic", "value": 1}],
+        "failPenalties": [{"type": "hp", "value": -12}]
+      },
+      {
+        "text": "기록만 하고 떠난다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 20}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "wolf_pack",
+    "text": "늑대 무리가 당신을 둘러쌌습니다. 우두머리가 으르렁거립니다.",
+    "typeNum": 0,
+    "progressGain": 3,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "싸운다",
+        "stat": "STR",
+        "baseChance": 45,
+        "successRewards": [{"type": "exp", "value": 30}, {"type": "item", "key": "wolf_pelt", "value": 2}],
+        "failPenalties": [{"type": "hp", "value": -15}]
+      },
+      {
+        "text": "늑대와 교감한다",
+        "stat": "DIV",
+        "baseChance": 35,
+        "successRewards": [{"type": "fame", "value": 15}, {"type": "skill", "key": "beast_taming", "value": 1}],
+        "failPenalties": [{"type": "hp", "value": -10}]
+      },
+      {
+        "text": "음식을 던지고 도망친다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 12}],
+        "failPenalties": [{"type": "gold", "value": -10}]
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "witch_hut",
+    "text": "숲 속 마녀의 오두막을 발견했습니다. 연기가 피어오르고 있습니다.",
+    "typeNum": 0,
+    "progressGain": 3,
+    "conditions": [{"type": "progress", "minValue": 25}],
+    "choices": [
+      {
+        "text": "문을 두드린다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 15}],
+        "failPenalties": []
+      },
+      {
+        "text": "몰래 들어간다",
+        "stat": "DEX",
+        "baseChance": 40,
+        "successRewards": [{"type": "item", "key": "witch_potion", "value": 2}, {"type": "infamy", "value": 7}],
+        "failPenalties": [{"type": "hp", "value": -10}, {"type": "mp", "value": -5}]
+      },
+      {
+        "text": "밖에서 기다린다",
+        "stat": "MNT",
+        "baseChance": 80,
+        "successRewards": [{"type": "mp", "value": 8}, {"type": "exp", "value": 18}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "goblin_camp",
+    "text": "고블린 야영지를 발견했습니다. 그들은 아직 당신을 발견하지 못했습니다.",
+    "typeNum": 0,
+    "progressGain": 3,
+    "conditions": [{"type": "progress", "minValue": 10}],
+    "choices": [
+      {
+        "text": "기습 공격한다",
+        "stat": "STR",
+        "baseChance": 55,
+        "successRewards": [{"type": "gold", "value": 60}, {"type": "exp", "value": 35}],
+        "failPenalties": [{"type": "hp", "value": -12}]
+      },
+      {
+        "text": "정찰한다",
+        "stat": "DEX",
+        "baseChance": 70,
+        "successRewards": [{"type": "exp", "value": 25}],
+        "failPenalties": [{"type": "hp", "value": -5}]
+      },
+      {
+        "text": "우회한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 10}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "fairy_ring",
+    "text": "버섯이 원형으로 자란 요정의 고리를 발견했습니다. 신비한 기운이 느껴집니다.",
+    "typeNum": 0,
+    "progressGain": 2,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "고리 안으로 들어간다",
+        "stat": "MNT",
+        "baseChance": 50,
+        "successRewards": [{"type": "mp", "value": 12}, {"type": "exp", "value": 28}],
+        "failPenalties": [{"type": "mp", "value": -6}, {"type": "hp", "value": -4}]
+      },
+      {
+        "text": "버섯을 채취한다",
+        "stat": "INT",
+        "baseChance": 65,
+        "successRewards": [{"type": "item", "key": "fairy_mushroom", "value": 3}],
+        "failPenalties": [{"type": "hp", "value": -8}]
+      },
+      {
+        "text": "조심스럽게 피해간다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 8}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "temple_discovery",
+    "text": "숲 깊은 곳에서 오래된 사원을 발견했습니다. 입구가 열려 있습니다.",
+    "typeNum": 0,
+    "progressGain": 4,
+    "conditions": [{"type": "progress", "minValue": 30}],
+    "choices": [
+      {
+        "text": "사원을 탐험한다",
+        "stat": "INT",
+        "baseChance": 50,
+        "successRewards": [{"type": "gold", "value": 100}, {"type": "item", "key": "temple_artifact", "value": 1}],
+        "failPenalties": [{"type": "hp", "value": -10}]
+      },
+      {
+        "text": "기도를 올린다",
+        "stat": "DIV",
+        "baseChance": 60,
+        "successRewards": [{"type": "fame", "value": 12}, {"type": "mp", "value": 15}],
+        "failPenalties": [{"type": "mp", "value": -5}]
+      },
+      {
+        "text": "표시만 해두고 떠난다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 15}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "dragon_sighting",
+    "text": "하늘에 거대한 드래곤의 그림자가 지나갑니다. 모두가 공포에 떨고 있습니다.",
+    "typeNum": 1,
+    "progressGain": 10,
+    "conditions": [{"type": "progress", "minValue": 50}],
+    "choices": [
+      {
+        "text": "드래곤을 추적한다",
+        "stat": "STR",
+        "baseChance": 30,
+        "successRewards": [{"type": "exp", "value": 100}, {"type": "fame", "value": 30}],
+        "failPenalties": [{"type": "hp", "value": -20}]
+      },
+      {
+        "text": "드래곤과 대화를 시도한다",
+        "stat": "DIV",
+        "baseChance": 20,
+        "successRewards": [{"type": "item", "key": "dragon_scale", "value": 1}, {"type": "fame", "value": 50}],
+        "failPenalties": [{"type": "hp", "value": -15}, {"type": "mp", "value": -10}]
+      },
+      {
+        "text": "숨는다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 30}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "dark_ritual",
+    "text": "사교도들이 어두운 의식을 치르고 있습니다. 그들은 당신을 발견하지 못했습니다.",
+    "typeNum": 1,
+    "progressGain": 8,
+    "conditions": [{"type": "progress", "minValue": 40}],
+    "choices": [
+      {
+        "text": "의식을 방해한다",
+        "stat": "STR",
+        "baseChance": 40,
+        "successRewards": [{"type": "fame", "value": 25}, {"type": "exp", "value": 80}],
+        "failPenalties": [{"type": "hp", "value": -15}, {"type": "infamy", "value": 5}]
+      },
+      {
+        "text": "의식에 참여한다",
+        "stat": "MNT",
+        "baseChance": 35,
+        "successRewards": [{"type": "mp", "value": 20}, {"type": "infamy", "value": 15}, {"type": "skill", "key": "dark_magic", "value": 1}],
+        "failPenalties": [{"type": "fame", "value": -10}, {"type": "hp", "value": -10}]
+      },
+      {
+        "text": "조용히 떠난다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 25}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  }
+]

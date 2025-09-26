@@ -1,0 +1,126 @@
+[
+  {
+    "id": "village_baker",
+    "text": "마을 빵집 주인이 당신을 부릅니다. '오늘 아침 빵이 모두 사라졌소! 도와주시오!'",
+    "type": 0,
+    "progressGain": 2,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "범인을 찾아본다",
+        "stat": "INT",
+        "baseChance": 60,
+        "successRewards": [{"type": "gold", "value": 25}, {"type": "fame", "value": 3}],
+        "failPenalties": [{"type": "hp", "value": -2}]
+      },
+      {
+        "text": "새 빵을 만들어준다",
+        "stat": "DEX",
+        "baseChance": 50,
+        "successRewards": [{"type": "exp", "value": 15}, {"type": "item", "key": "bread", "value": 3}],
+        "failPenalties": [{"type": "mp", "value": -2}]
+      },
+      {
+        "text": "무시한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "village_festival",
+    "text": "마을에 축제가 열렸습니다! 사람들이 춤추고 노래하며 즐거워합니다.",
+    "type": 0,
+    "progressGain": 1,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "춤 대회에 참가한다",
+        "stat": "DEX",
+        "baseChance": 55,
+        "successRewards": [{"type": "gold", "value": 50}, {"type": "fame", "value": 5}],
+        "failPenalties": [{"type": "fame", "value": -2}]
+      },
+      {
+        "text": "노래를 부른다",
+        "stat": "DIV",
+        "baseChance": 60,
+        "successRewards": [{"type": "fame", "value": 7}],
+        "failPenalties": [{"type": "mp", "value": -1}]
+      },
+      {
+        "text": "음식을 즐긴다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "hp", "value": 3}, {"type": "mp", "value": 2}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "village_elder_quest",
+    "text": "마을 장로가 당신을 찾습니다. '젊은이, 우리 마을의 성물이 도난당했네. 찾아주게.'",
+    "type": 0,
+    "progressGain": 3,
+    "conditions": [{"type": "progress", "minValue": 15}],
+    "choices": [
+      {
+        "text": "즉시 수색을 시작한다",
+        "stat": "INT",
+        "baseChance": 45,
+        "successRewards": [{"type": "gold", "value": 100}, {"type": "fame", "value": 10}],
+        "failPenalties": [{"type": "hp", "value": -5}]
+      },
+      {
+        "text": "정보를 수집한다",
+        "stat": "DIV",
+        "baseChance": 65,
+        "successRewards": [{"type": "exp", "value": 30}],
+        "failPenalties": []
+      },
+      {
+        "text": "거절한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [],
+        "failPenalties": [{"type": "fame", "value": -5}]
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "village_blacksmith",
+    "text": "대장장이가 손짓합니다. '특별한 재료를 구했소. 당신의 무기를 강화해드리겠소.'",
+    "type": 0,
+    "progressGain": 2,
+    "conditions": [{"type": "item", "key": "sword_basic"}],
+    "choices": [
+      {
+        "text": "무기를 강화한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "item", "key": "sword_enhanced", "value": 1}],
+        "failPenalties": [{"type": "gold", "value": -50}]
+      },
+      {
+        "text": "흥정한다",
+        "stat": "DIV",
+        "baseChance": 50,
+        "successRewards": [{"type": "item", "key": "sword_enhanced", "value": 1}],
+        "failPenalties": [{"type": "gold", "value": -75}]
+      },
+      {
+        "text": "거절한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  }
+]

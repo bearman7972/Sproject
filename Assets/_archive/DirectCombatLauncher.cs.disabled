@@ -1,0 +1,132 @@
+// Version: v212 - Direct Combat Launcher
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+namespace Sproject
+{
+    /// <summary>
+    /// 즉시 실행되는 전투 런처
+    /// </summary>
+    [DefaultExecutionOrder(-2000)]
+    public class DirectCombatLauncher : MonoBehaviour
+    {
+        private GameObject testCanvas;
+        private bool isReady = false;
+        
+        void Awake()
+        {
+            Debug.Log("[v212] === DirectCombatLauncher AWAKE ===");
+            Debug.Log("[v212] 전투 시스템 직접 실행 모드");
+        }
+        
+        void Start()
+        {
+            Debug.Log("[v212] === DirectCombatLauncher START ===");
+            CreateTestUI();
+        }
+        
+        void CreateTestUI()
+        {
+            Debug.Log("[v212] Creating Test UI...");
+            
+            // 테스트 캔버스 생성
+            testCanvas = new GameObject("TestCanvas");
+            var canvas = testCanvas.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 1000;
+            
+            var scaler = testCanvas.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            
+            testCanvas.AddComponent<GraphicRaycaster>();
+            
+            // 큰 버튼 생성
+            var buttonObj = new GameObject("StartCombatButton");
+            buttonObj.transform.SetParent(testCanvas.transform, false);
+            
+            var rect = buttonObj.AddComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(400, 200);
+            rect.anchoredPosition = Vector2.zero;
+            
+            var image = buttonObj.AddComponent<Image>();
+            image.color = Color.red;
+            
+            var button = buttonObj.AddComponent<Button>();
+            button.onClick.AddListener(() => {
+                Debug.Log("[v212] Button clicked! Starting combat...");
+                StartCombatDirectly();
+            });
+            
+            // 버튼 텍스트
+            var textObj = new GameObject("ButtonText");
+            textObj.transform.SetParent(buttonObj.transform, false);
+            
+            var text = textObj.AddComponent<TextMeshProUGUI>();
+            text.text = "CLICK TO START\nCOMBAT\n(or press F3)";
+            text.fontSize = 32;
+            text.color = Color.white;
+            text.alignment = TextAlignmentOptions.Center;
+            
+            var textRect = textObj.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+            
+            Debug.Log("[v212] Test UI Created - Big red button in center");
+            isReady = true;
+        }
+        
+        void Update()
+        {
+            if (!isReady) return;
+            
+            if (Input.GetKeyDown(KeyCode.F3))
+            {
+                Debug.Log("[v212] F3 pressed!");
+                StartCombatDirectly();
+            }
+            
+            if (Input.GetKeyDown(KeyCode.F1))
+            {
+                Debug.Log("[v212] === SYSTEM STATUS ===");
+                Debug.Log($"[v212] GameObject: {gameObject.name}");
+                Debug.Log($"[v212] Canvas exists: {testCanvas != null}");
+                Debug.Log($"[v212] EventSystem: {UnityEngine.EventSystems.EventSystem.current != null}");
+            }
+        }
+        
+        void StartCombatDirectly()
+        {
+            Debug.Log("[v212] Starting combat directly...");
+            
+            // 테스트 UI 제거
+            if (testCanvas != null)
+            {
+                Destroy(testCanvas);
+                testCanvas = null;
+            }
+            
+            // CompleteCombatSystem 찾기 또는 생성
+            var combatSystem = FindObjectOfType<CompleteCombatSystem>();
+            if (combatSystem == null)
+            {
+                Debug.Log("[v212] Creating CompleteCombatSystem...");
+                combatSystem = gameObject.AddComponent<CompleteCombatSystem>();
+            }
+            
+            // 전투 시작
+            if (combatSystem != null)
+            {
+                combatSystem.StartCombat();
+                Debug.Log("[v212] Combat started!");
+            }
+            else
+            {
+                Debug.LogError("[v212] Failed to create combat system!");
+            }
+        }
+    }
+}

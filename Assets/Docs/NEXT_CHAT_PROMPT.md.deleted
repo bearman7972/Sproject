@@ -1,0 +1,46 @@
+# 🔴 새 채팅에서 사용할 프롬프트
+
+다음 내용을 복사해서 새 채팅에 붙여넣으세요:
+
+---
+
+## Unity 프로젝트 전투 시스템 통합 요청
+
+프로젝트 경로: `C:\Users\gomgom\Desktop\project\Sproject`
+
+### 현재 상황
+전투 시스템이 2개로 분리되어 있는데, 잘못된 방향으로 통합되었습니다.
+
+#### 1번 전투 (스토리 전투) - 제거해야 함
+- CombatSceneManagerV254.cs 사용
+- 상단에 "Phase: Place Cards (0/3)" 표시
+- 깔끔한 UI
+
+#### 2번 전투 (F3 전투) - 이걸로 통합해야 함  
+- CombatSceneManager.cs 사용
+- 좌측에 "Combat Log" 표시
+- CRITICAL 슬롯 표시
+- 우측에 BATTLE!/Flee 버튼
+
+### 요청사항
+**F3 전투 시스템(2번)으로 모든 전투를 통합해주세요**
+
+1. 스토리에서 전투 선택 시 → CombatSceneManager 실행
+2. F3 키 누를 시 → CombatSceneManager 실행  
+3. V254 시스템 완전 제거
+
+### 주의사항
+- F3 키는 테스트용으로 필요하니 막지 마세요
+- `Assets\Docs\snapshot_seed.txt` 확인하면 이전 작업 내역 있음
+- `Assets\Docs\CURRENT_STATUS_v260.md` 에 현재 상황 정리되어 있음
+
+### 파일 위치
+- 정상 전투: `Assets\Scripts\Combat\CombatSceneManager.cs`
+- 잘못된 전투: `Assets\Scripts\Combat\CombatSceneManagerV254.cs`
+- 전투씬: `Assets\Scenes\CombatScene.unity`
+
+**목표: F3를 눌러도, 스토리에서 전투를 선택해도 모두 Combat Log가 있는 동일한 전투 UI가 나와야 합니다**
+
+---
+
+위 내용을 복사해서 사용하세요!

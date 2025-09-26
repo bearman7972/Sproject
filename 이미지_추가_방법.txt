@@ -1,0 +1,69 @@
+Shaman Story - 이미지 추가 방법
+
+=== 이미지 준비 ===
+1. 플레이어 이미지: player.png (200x200 권장)
+2. 몬스터 이미지들: goblin.png, orc.png, dragon.png 등 (200x200 권장)
+3. 아이템 아이콘: sword.png, potion.png 등 (64x64 권장)
+4. 카드 배경: card_bg_common.png, card_bg_rare.png 등 (120x180 권장)
+
+=== Unity에서 이미지 추가 방법 ===
+
+[방법 1] Resources 폴더 사용 (간단)
+1. Assets/Resources/Images/ 폴더 생성
+2. 이미지 파일들을 이 폴더에 복사
+3. Unity에서 이미지 선택 → Inspector → Texture Type: "Sprite (2D and UI)"로 변경
+
+코드에서 사용:
+```csharp
+// CardBattleUI.cs의 CreateMonsterArea()에서
+var monsterImage = monsterArea.transform.Find("MonsterImage");
+var imageComponent = monsterImage.gameObject.AddComponent<Image>();
+imageComponent.sprite = Resources.Load<Sprite>("Images/goblin");
+```
+
+[방법 2] ScriptableObject 사용 (권장)
+1. Assets/Resources/Data/MonsterSprites.asset 생성
+2. 각 몬스터 ID와 Sprite 매핑
+
+[방법 3] 직접 할당
+1. Unity에서 GameRoot 오브젝트 선택
+2. CardBattleUI 컴포넌트에 public Sprite[] 필드 추가
+3. Inspector에서 드래그&드롭으로 할당
+
+=== 몬스터별 이미지 자동 변경 ===
+Monster 클래스에 spriteId 필드 추가하면 자동으로 해당 이미지 로드:
+```json
+{
+  "id": "goblin",
+  "name": "고블린",
+  "spriteId": "goblin",  // Images/goblin.png 사용
+  ...
+}
+```
+
+=== 애니메이션 추가 (선택) ===
+- 공격 시: 이미지를 좌우로 흔들기
+- 피격 시: 빨간색 플래시 효과
+- 카드 사용: 확대/축소 애니메이션
+
+=== 이미지 파일 전달 방법 ===
+1. ZIP으로 압축해서 전달
+2. 또는 Google Drive 링크 공유
+3. 또는 Unity Asset Store 무료 에셋 사용
+
+폴더 구조:
+Assets/
+  Resources/
+    Images/
+      Players/
+        warrior.png
+        mage.png
+      Monsters/
+        goblin.png
+        orc.png
+      Items/
+        sword.png
+        potion.png
+      Cards/
+        card_bg_common.png
+        card_bg_rare.png

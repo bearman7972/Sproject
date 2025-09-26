@@ -1,0 +1,13 @@
+{
+  "Combat.CardDefaultCost": 0,
+  "Combat.CriticalZone.Enabled": true,
+  "Combat.CardReveal.Enabled": true,
+  "Combat.Combo.Enabled": true,
+  "Combat.CPAssist.Enabled": true,
+  "Combat.UX.DragUsesTopCanvas": true,
+  "Combat.Critical.Enabled": true,
+  "Combat.Evade.BaseChance": 0.6,
+  "Combat.CardHand.Max": 7,
+  "Combat.AutoEndTurnWhen3": false,
+  "Escape.MinSuccessPct": 15
+}

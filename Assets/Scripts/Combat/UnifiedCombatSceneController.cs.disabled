@@ -1,0 +1,680 @@
+// Version: v243 - Unified Combat Scene Controller
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
+using System.Collections;
+using System.Collections.Generic;
+
+namespace Sproject
+{
+    /// <summary>
+    /// 통합 전투 씬 컨트롤러 - 단일 책임 원칙
+    /// 모든 전투 UI와 인터랙션을 관리
+    /// </summary>
+    public class UnifiedCombatSceneController : MonoBehaviour
+    {
+        private static UnifiedCombatSceneController instance;
+        
+        // UI 컴포넌트들
+        private GameObject combatCanvas;
+        private GameObject eventSystem;
+        
+        // 카드와 슬롯
+        private List<GameObject> handCards = new List<GameObject>();
+        private GameObject[] playerSlots = new GameObject[3];
+        private GameObject[] monsterSlots = new GameObject[3];
+        private GameObject[] placedCards = new GameObject[3];
+        
+        // 게임 상태
+        private int criticalSlotIndex;
+        private int playerHP, monsterHP;
+        private bool isBattling = false;
+        
+        // 전투 데이터
+        private int playerCP, monsterCP;
+        private string monsterName;
+        
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void OnSceneLoaded()
+        {
+            if (SceneManager.GetActiveScene().name != "CombatScene")
+                return;
+                
+            Debug.Log("[UnifiedCombat] CombatScene detected - Initializing");
+            
+            // 기존 UI 모두 제거
+            CleanupExistingUI();
+            
+            // 새 인스턴스 생성
+            var controller = new GameObject("UnifiedCombatController");
+            instance = controller.AddComponent<UnifiedCombatSceneController>();
+        }
+        
+        static void CleanupExistingUI()
+        {
+            Debug.Log("[UnifiedCombat] Cleaning up existing UI systems");
+            
+            // 기존 UI 관련 오브젝트들 제거
+            string[] objectsToDestroy = {
+                "CombatUIForcer", "CombatUIInteractive", "CombatSceneManager",
+                "SimpleCombatScene", "CombatCanvas", "TestCanvas", "CombatUICanvas"
+            };
+            
+            foreach (var objName in objectsToDestroy)
+            {
+                var obj = GameObject.Find(objName);
+                if (obj) 
+                {
+                    Debug.Log($"[UnifiedCombat] Destroying: {objName}");
+                    Destroy(obj);
+                }
+            }
+            
+            // 기존 컴포넌트 제거
+            var existingControllers = FindObjectsOfType<MonoBehaviour>();
+            foreach (var controller in existingControllers)
+            {
+                var typeName = controller.GetType().Name;
+                if (typeName.Contains("CombatUI") || typeName.Contains("CombatScene"))
+                {
+                    Debug.Log($"[UnifiedCombat] Disabling: {typeName}");
+                    controller.enabled = false;
+                }
+            }
+        }
+        
+        void Awake()
+        {
+            if (instance != null && instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            instance = this;
+            
+            // 데이터 로드
+            LoadCombatData();
+        }
+        
+        void Start()
+        {
+            StartCoroutine(InitializeCombatUI());
+        }
+        
+        void LoadCombatData()
+        {
+            monsterName = PlayerPrefs.GetString("CombatMonsterName", "테스트 몬스터");
+            monsterHP = PlayerPrefs.GetInt("CombatMonsterHP", 50);
+            playerHP = PlayerPrefs.GetInt("CombatPlayerHP", 100);
+            
+            // CP 계산
+            int str = PlayerPrefs.GetInt("PlayerSTR", 5);
+            int dex = PlayerPrefs.GetInt("PlayerDEX", 5);
+            playerCP = str + dex;
+            monsterCP = PlayerPrefs.GetInt("CombatMonsterCP", 30);
+            
+            // 크리티컬 슬롯 결정
+            criticalSlotIndex = Random.Range(0, 3);
+            if (dex >= 20 && Random.value < 0.15f)
+            {
+                criticalSlotIndex = 1; // 중앙 우선
+            }
+            
+            Debug.Log($"[UnifiedCombat] Loaded: {monsterName} HP:{monsterHP}, Player HP:{playerHP}, CP:{playerCP}/{monsterCP}");
+        }
+        
+        IEnumerator InitializeCombatUI()
+        {
+            Debug.Log("[UnifiedCombat] Starting UI initialization");
+            
+            yield return new WaitForEndOfFrame();
+            
+            // 1. EventSystem 생성/확인
+            SetupEventSystem();
+            
+            // 2. Canvas 생성
+            CreateMainCanvas();
+            
+            // 3. UI 구성요소 생성
+            CreateBackground();
+            CreateTopBar();
+            CreateBattleSlots();
+            CreateCardHand();
+            CreateControlPanel();
+            
+            Debug.Log("[UnifiedCombat] UI initialization complete!");
+        }
+        
+        void SetupEventSystem()
+        {
+            if (EventSystem.current == null)
+            {
+                Debug.Log("[UnifiedCombat] Creating EventSystem");
+                eventSystem = new GameObject("EventSystem");
+                eventSystem.AddComponent<EventSystem>();
+                eventSystem.AddComponent<StandaloneInputModule>();
+            }
+            else
+            {
+                Debug.Log("[UnifiedCombat] EventSystem already exists");
+                EventSystem.current.enabled = true;
+            }
+        }
+        
+        void CreateMainCanvas()
+        {
+            combatCanvas = new GameObject("UnifiedCombatCanvas");
+            var canvas = combatCanvas.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 0; // 낮은 sortingOrder로 설정
+            
+            var scaler = combatCanvas.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            
+            var raycaster = combatCanvas.AddComponent<GraphicRaycaster>();
+            raycaster.enabled = true;
+            
+            Debug.Log("[UnifiedCombat] Canvas created");
+        }
+        
+        void CreateBackground()
+        {
+            var bg = CreateUIElement("Background", combatCanvas.transform);
+            SetFullScreen(bg);
+            
+            var bgImage = bg.AddComponent<Image>();
+            bgImage.color = new Color(0.15f, 0.1f, 0.25f, 1f);
+            bgImage.raycastTarget = false; // 배경은 클릭 차단 안함
+        }
+        
+        void CreateTopBar()
+        {
+            var topBar = CreateUIElement("TopBar", combatCanvas.transform);
+            SetRectTransform(topBar, new Vector2(0, 0.85f), new Vector2(1, 1));
+            
+            var topBg = topBar.AddComponent<Image>();
+            topBg.color = new Color(0.05f, 0.05f, 0.1f, 0.9f);
+            topBg.raycastTarget = false;
+            
+            // 제목
+            CreateText($"=== 전투: {monsterName} ===", topBar.transform, 36,
+                new Vector2(0.5f, 0.5f), Color.yellow);
+            
+            // HP 표시
+            CreateText($"Player HP: {playerHP}/100", topBar.transform, 24,
+                new Vector2(0.2f, 0.5f), Color.green);
+            CreateText($"{monsterName} HP: {monsterHP}/50", topBar.transform, 24,
+                new Vector2(0.8f, 0.5f), Color.red);
+        }
+        
+        void CreateBattleSlots()
+        {
+            var slotArea = CreateUIElement("SlotArea", combatCanvas.transform);
+            SetRectTransform(slotArea, new Vector2(0.2f, 0.35f), new Vector2(0.8f, 0.8f));
+            
+            for (int i = 0; i < 3; i++)
+            {
+                // 플레이어 슬롯
+                playerSlots[i] = CreateBattleSlot($"PlayerSlot{i}", slotArea.transform, 
+                    i, true, i == criticalSlotIndex);
+                
+                // 몬스터 슬롯
+                monsterSlots[i] = CreateBattleSlot($"MonsterSlot{i}", slotArea.transform, 
+                    i, false, false);
+            }
+        }
+        
+        GameObject CreateBattleSlot(string name, Transform parent, int index, bool isPlayer, bool isCritical)
+        {
+            var slot = CreateUIElement(name, parent);
+            
+            float x = 0.2f + index * 0.3f;
+            float yMin = isPlayer ? 0.05f : 0.55f;
+            float yMax = isPlayer ? 0.35f : 0.85f;
+            
+            SetRectTransform(slot, new Vector2(x, yMin), new Vector2(x + 0.2f, yMax));
+            
+            var slotImage = slot.AddComponent<Image>();
+            if (isCritical)
+            {
+                slotImage.color = new Color(0.8f, 0.7f, 0.2f, 0.9f); // 황금색
+                CreateText("⚡CRITICAL⚡", slot.transform, 16, 
+                    new Vector2(0.5f, 1.15f), Color.yellow);
+            }
+            else if (isPlayer)
+            {
+                slotImage.color = new Color(0.2f, 0.3f, 0.5f, 0.8f);
+            }
+            else
+            {
+                slotImage.color = new Color(0.5f, 0.2f, 0.2f, 0.8f);
+            }
+            
+            // 슬롯 라벨
+            CreateText(isPlayer ? $"P{index+1}" : $"M{index+1}", 
+                slot.transform, 18, new Vector2(0.5f, 0.9f), Color.white);
+            
+            // 플레이어 슬롯에 드롭 핸들러 추가
+            if (isPlayer)
+            {
+                slotImage.raycastTarget = true;
+                
+                // 클릭으로 카드 배치
+                var button = slot.AddComponent<Button>();
+                int slotIdx = index;
+                button.onClick.AddListener(() => OnSlotClicked(slotIdx));
+            }
+            
+            return slot;
+        }
+        
+        void CreateCardHand()
+        {
+            var handArea = CreateUIElement("HandArea", combatCanvas.transform);
+            SetRectTransform(handArea, new Vector2(0.1f, 0.05f), new Vector2(0.9f, 0.3f));
+            
+            // 덱 크기 결정
+            int deckSize = 3;
+            if (playerCP > 20) deckSize = 4;
+            if (playerCP > 40) deckSize = 5;
+            if (playerCP > 60) deckSize = 6;
+            if (playerCP > 80) deckSize = 7;
+            
+            Color[] cardColors = {
+                new Color(1f, 0.4f, 0.4f, 1f),    // 공격
+                new Color(0.4f, 0.4f, 1f, 1f),    // 방어
+                new Color(0.4f, 1f, 0.4f, 1f),    // 회피
+                new Color(1f, 1f, 0.4f, 1f)       // 특수
+            };
+            
+            string[] cardTypes = { "⚔️ 공격", "🛡️ 방어", "💨 회피", "✨ 특수" };
+            
+            for (int i = 0; i < deckSize; i++)
+            {
+                var card = CreateCard(i, cardColors[i % 4], cardTypes[i % 4], handArea.transform);
+                handCards.Add(card);
+            }
+            
+            // 덱 정보
+            CreateText($"덱: {deckSize}장 (CP: {playerCP})", 
+                handArea.transform, 16, new Vector2(0.5f, -0.05f), Color.cyan);
+        }
+        
+        GameObject CreateCard(int index, Color color, string type, Transform parent)
+        {
+            var card = CreateUIElement($"Card{index}", parent);
+            
+            // 카드 위치
+            float cardWidth = 0.12f;
+            float spacing = 0.02f;
+            int deckSize = handCards.Count + 1; // 현재 생성 중인 카드 포함
+            float totalWidth = deckSize * (cardWidth + spacing);
+            float startX = 0.5f - totalWidth / 2;
+            float x = startX + index * (cardWidth + spacing);
+            
+            SetRectTransform(card, new Vector2(x, 0.2f), new Vector2(x + cardWidth, 0.85f));
+            
+            var cardImage = card.AddComponent<Image>();
+            cardImage.color = color;
+            cardImage.raycastTarget = true;
+            
+            // 카드 내용
+            CreateText(type, card.transform, 14, new Vector2(0.5f, 0.7f), Color.white);
+            int power = Random.Range(5, 15);
+            CreateText($"PWR: {power}", card.transform, 12, new Vector2(0.5f, 0.3f), Color.white);
+            
+            // 카드 데이터 저장
+            card.name = $"Card_{type}_{power}";
+            
+            // 클릭 이벤트
+            var button = card.AddComponent<Button>();
+            button.transition = Selectable.Transition.ColorTint;
+            
+            GameObject cardObj = card;
+            button.onClick.AddListener(() => OnCardClicked(cardObj));
+            
+            return card;
+        }
+        
+        void CreateControlPanel()
+        {
+            // 버튼 영역
+            var buttonArea = CreateUIElement("ButtonArea", combatCanvas.transform);
+            SetRectTransform(buttonArea, new Vector2(0, 0), new Vector2(0.15f, 0.3f));
+            
+            var buttonBg = buttonArea.AddComponent<Image>();
+            buttonBg.color = new Color(0.1f, 0.1f, 0.15f, 0.9f);
+            buttonBg.raycastTarget = false;
+            
+            // BATTLE 버튼
+            CreateActionButton("BATTLE!", buttonArea.transform,
+                new Vector2(0.1f, 0.6f), new Vector2(0.9f, 0.85f),
+                new Color(0.9f, 0.2f, 0.2f, 1f), OnBattleClick);
+            
+            // 돌아가기 버튼
+            CreateActionButton("돌아가기\n(F5)", buttonArea.transform,
+                new Vector2(0.1f, 0.15f), new Vector2(0.9f, 0.4f),
+                new Color(0.4f, 0.4f, 0.6f, 1f), OnReturnClick);
+            
+            // CP 정보
+            var cpInfo = CreateUIElement("CPInfo", combatCanvas.transform);
+            SetRectTransform(cpInfo, new Vector2(0.85f, 0.05f), new Vector2(0.98f, 0.3f));
+            
+            var cpBg = cpInfo.AddComponent<Image>();
+            cpBg.color = new Color(0.1f, 0.1f, 0.15f, 0.8f);
+            cpBg.raycastTarget = false;
+            
+            float ratio = (float)playerCP / monsterCP;
+            string bonus = ratio < 0.7f ? "↑ 약자 보너스" : ratio > 1.5f ? "↓ 강자 페널티" : "표준";
+            Color bonusColor = ratio < 0.7f ? Color.green : ratio > 1.5f ? Color.red : Color.gray;
+            
+            CreateText($"CP 비교\n플레이어: {playerCP}\n몬스터: {monsterCP}\n비율: {ratio:F1}\n\n{bonus}",
+                cpInfo.transform, 12, new Vector2(0.5f, 0.5f), bonusColor);
+        }
+        
+        void OnCardClicked(GameObject card)
+        {
+            Debug.Log($"[UnifiedCombat] Card clicked: {card.name}");
+            
+            // 이미 배치된 카드인지 확인
+            for (int i = 0; i < 3; i++)
+            {
+                if (placedCards[i] == card)
+                {
+                    Debug.Log("[UnifiedCombat] Card already placed");
+                    return;
+                }
+            }
+            
+            // 빈 슬롯 찾기
+            for (int i = 0; i < 3; i++)
+            {
+                if (placedCards[i] == null)
+                {
+                    PlaceCardInSlot(card, i);
+                    break;
+                }
+            }
+        }
+        
+        void OnSlotClicked(int slotIndex)
+        {
+            Debug.Log($"[UnifiedCombat] Slot {slotIndex} clicked");
+            
+            // 슬롯에 이미 카드가 있으면 제거
+            if (placedCards[slotIndex] != null)
+            {
+                ReturnCardToHand(placedCards[slotIndex]);
+                placedCards[slotIndex] = null;
+            }
+        }
+        
+        void PlaceCardInSlot(GameObject card, int slotIndex)
+        {
+            Debug.Log($"[UnifiedCombat] Placing card in slot {slotIndex}");
+            
+            placedCards[slotIndex] = card;
+            
+            // 카드를 슬롯으로 이동
+            card.transform.SetParent(playerSlots[slotIndex].transform);
+            var rect = card.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.1f, 0.1f);
+            rect.anchorMax = new Vector2(0.9f, 0.75f);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            
+            // 애니메이션
+            StartCoroutine(CardPlaceAnimation(card));
+            
+            // 모든 슬롯이 채워졌는지 확인
+            CheckReadyForBattle();
+        }
+        
+        void ReturnCardToHand(GameObject card)
+        {
+            Debug.Log($"[UnifiedCombat] Returning card to hand: {card.name}");
+            
+            // 원래 위치로 복귀
+            var handArea = GameObject.Find("HandArea");
+            if (handArea)
+            {
+                card.transform.SetParent(handArea.transform);
+                
+                // 인덱스 찾기
+                int index = handCards.IndexOf(card);
+                if (index >= 0)
+                {
+                    float cardWidth = 0.12f;
+                    float spacing = 0.02f;
+                    float totalWidth = handCards.Count * (cardWidth + spacing);
+                    float startX = 0.5f - totalWidth / 2;
+                    float x = startX + index * (cardWidth + spacing);
+                    
+                    var rect = card.GetComponent<RectTransform>();
+                    rect.anchorMin = new Vector2(x, 0.2f);
+                    rect.anchorMax = new Vector2(x + cardWidth, 0.85f);
+                    rect.offsetMin = Vector2.zero;
+                    rect.offsetMax = Vector2.zero;
+                }
+            }
+        }
+        
+        void CheckReadyForBattle()
+        {
+            int placedCount = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                if (placedCards[i] != null) placedCount++;
+            }
+            
+            Debug.Log($"[UnifiedCombat] Cards placed: {placedCount}/3");
+            
+            // BATTLE 버튼 활성화 여부
+            var battleButton = GameObject.Find("Btn_BATTLE!");
+            if (battleButton)
+            {
+                var button = battleButton.GetComponent<Button>();
+                if (button) button.interactable = (placedCount == 3);
+            }
+        }
+        
+        void OnBattleClick()
+        {
+            if (isBattling) return;
+            
+            Debug.Log("[UnifiedCombat] Starting battle!");
+            StartCoroutine(BattleSequence());
+        }
+        
+        void OnReturnClick()
+        {
+            Debug.Log("[UnifiedCombat] Returning to previous scene");
+            string prev = PlayerPrefs.GetString("PreviousScene", "Main");
+            SceneManager.LoadScene(prev);
+        }
+        
+        IEnumerator CardPlaceAnimation(GameObject card)
+        {
+            var originalScale = card.transform.localScale;
+            card.transform.localScale = originalScale * 1.3f;
+            yield return new WaitForSeconds(0.15f);
+            card.transform.localScale = originalScale;
+        }
+        
+        IEnumerator BattleSequence()
+        {
+            isBattling = true;
+            Debug.Log("[UnifiedCombat] Battle sequence started");
+            
+            // 몬스터 카드 생성
+            for (int i = 0; i < 3; i++)
+            {
+                var monsterCard = CreateUIElement($"MonsterCard{i}", monsterSlots[i].transform);
+                SetRectTransform(monsterCard, new Vector2(0.1f, 0.1f), new Vector2(0.9f, 0.75f));
+                
+                var img = monsterCard.AddComponent<Image>();
+                img.color = new Color(0.8f, 0.3f, 0.3f, 1f);
+                
+                CreateText("몬스터", monsterCard.transform, 14, 
+                    new Vector2(0.5f, 0.5f), Color.white);
+                
+                yield return new WaitForSeconds(0.2f);
+            }
+            
+            yield return new WaitForSeconds(1f);
+            
+            // 전투 효과
+            for (int i = 0; i < 3; i++)
+            {
+                if (placedCards[i] != null)
+                {
+                    var cardImg = placedCards[i].GetComponent<Image>();
+                    StartCoroutine(FlashEffect(cardImg, Color.white));
+                }
+                yield return new WaitForSeconds(0.3f);
+            }
+            
+            Debug.Log("[UnifiedCombat] Battle complete!");
+            
+            yield return new WaitForSeconds(2f);
+            
+            // 리셋
+            for (int i = 0; i < 3; i++)
+            {
+                if (placedCards[i] != null)
+                {
+                    ReturnCardToHand(placedCards[i]);
+                    placedCards[i] = null;
+                }
+                
+                // 몬스터 카드 제거
+                var monsterCard = monsterSlots[i].transform.Find($"MonsterCard{i}");
+                if (monsterCard) Destroy(monsterCard.gameObject);
+            }
+            
+            CheckReadyForBattle();
+            isBattling = false;
+        }
+        
+        IEnumerator FlashEffect(Image image, Color flashColor)
+        {
+            var original = image.color;
+            image.color = flashColor;
+            yield return new WaitForSeconds(0.1f);
+            image.color = original;
+        }
+        
+        void Update()
+        {
+            // F5: 돌아가기
+            if (Input.GetKeyDown(KeyCode.F5))
+            {
+                OnReturnClick();
+            }
+            
+            // 숫자키 빠른 배치
+            for (int i = 0; i < 3; i++)
+            {
+                if (Input.GetKeyDown(KeyCode.Alpha1 + i))
+                {
+                    QuickPlaceCard(i);
+                }
+            }
+        }
+        
+        void QuickPlaceCard(int slotIndex)
+        {
+            if (placedCards[slotIndex] != null)
+            {
+                // 이미 카드가 있으면 제거
+                ReturnCardToHand(placedCards[slotIndex]);
+                placedCards[slotIndex] = null;
+            }
+            else
+            {
+                // 첫 번째 사용 가능한 카드 배치
+                foreach (var card in handCards)
+                {
+                    bool isPlaced = false;
+                    for (int i = 0; i < 3; i++)
+                    {
+                        if (placedCards[i] == card)
+                        {
+                            isPlaced = true;
+                            break;
+                        }
+                    }
+                    
+                    if (!isPlaced)
+                    {
+                        PlaceCardInSlot(card, slotIndex);
+                        break;
+                    }
+                }
+            }
+        }
+        
+        // UI 헬퍼 메서드들
+        GameObject CreateUIElement(string name, Transform parent)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<RectTransform>();
+            return go;
+        }
+        
+        void SetRectTransform(GameObject obj, Vector2 min, Vector2 max)
+        {
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = min;
+            rect.anchorMax = max;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+        
+        void SetFullScreen(GameObject obj)
+        {
+            SetRectTransform(obj, Vector2.zero, Vector2.one);
+        }
+        
+        Text CreateText(string text, Transform parent, int size, Vector2 pos, Color color)
+        {
+            var textObj = CreateUIElement("Text", parent);
+            var rect = textObj.GetComponent<RectTransform>();
+            rect.anchorMin = pos;
+            rect.anchorMax = pos;
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(300, 60);
+            
+            var textComp = textObj.AddComponent<Text>();
+            textComp.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            textComp.text = text;
+            textComp.fontSize = size;
+            textComp.color = color;
+            textComp.alignment = TextAnchor.MiddleCenter;
+            textComp.raycastTarget = false;
+            
+            return textComp;
+        }
+        
+        void CreateActionButton(string label, Transform parent, Vector2 min, Vector2 max, 
+            Color color, System.Action onClick)
+        {
+            var buttonObj = CreateUIElement($"Btn_{label}", parent);
+            SetRectTransform(buttonObj, min, max);
+            
+            var image = buttonObj.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = true;
+            
+            var button = buttonObj.AddComponent<Button>();
+            button.targetGraphic = image;
+            button.onClick.AddListener(() => onClick());
+            
+            CreateText(label, buttonObj.transform, 16, new Vector2(0.5f, 0.5f), Color.white);
+        }
+    }
+}

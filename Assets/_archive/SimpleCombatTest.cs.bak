@@ -1,0 +1,339 @@
+// Version: v210 - Simple Combat Test
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+using System.Collections;
+using System.Collections.Generic;
+
+namespace Sproject
+{
+    public class SimpleCombatTest : MonoBehaviour
+    {
+        // 테스트용 간단한 전투 시스템
+        private GameObject combatCanvas;
+        private GameObject handArea;
+        private GameObject slotArea;
+        private List<GameObject> cards = new List<GameObject>();
+        private List<GameObject> slots = new List<GameObject>();
+        
+        void Start()
+        {
+            Debug.Log("[v210] SimpleCombatTest Started - Press F3 to test combat");
+        }
+        
+        void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.F3))
+            {
+                Debug.Log("[v210] F3 pressed - Starting simple combat test");
+                StartSimpleCombat();
+            }
+            
+            if (Input.GetKeyDown(KeyCode.F5))
+            {
+                Debug.Log("[v210] F5 pressed - Resetting combat");
+                ResetCombat();
+            }
+            
+            // 마우스 클릭 테스트
+            if (Input.GetMouseButtonDown(0))
+            {
+                Vector3 mousePos = Input.mousePosition;
+                Debug.Log($"[v210] Mouse clicked at {mousePos}");
+                
+                // 레이캐스트 테스트
+                Ray ray = Camera.main.ScreenPointToRay(mousePos);
+                RaycastHit hit;
+                if (Physics.Raycast(ray, out hit))
+                {
+                    Debug.Log($"[v210] 3D Raycast hit: {hit.collider.name}");
+                }
+                
+                // UI 레이캐스트 테스트
+                var eventData = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+                eventData.position = mousePos;
+                var results = new List<UnityEngine.EventSystems.RaycastResult>();
+                UnityEngine.EventSystems.EventSystem.current.RaycastAll(eventData, results);
+                
+                Debug.Log($"[v210] UI Raycast hits: {results.Count}");
+                foreach (var result in results)
+                {
+                    Debug.Log($"  - {result.gameObject.name}");
+                }
+            }
+        }
+        
+        void StartSimpleCombat()
+        {
+            // 기존 전투 제거
+            ResetCombat();
+            
+            // 1. 전투용 Canvas 생성
+            combatCanvas = new GameObject("SimpleCombatCanvas");
+            var canvas = combatCanvas.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 100;
+            
+            var scaler = combatCanvas.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            
+            combatCanvas.AddComponent<GraphicRaycaster>();
+            
+            // 2. 배경 패널 (클릭 가능하게)
+            var bgPanel = new GameObject("BattleBackground");
+            bgPanel.transform.SetParent(combatCanvas.transform, false);
+            var bgImage = bgPanel.AddComponent<Image>();
+            bgImage.color = new Color(0.2f, 0.2f, 0.3f, 0.9f);
+            bgImage.raycastTarget = true; // 클릭 가능
+            
+            var bgRect = bgPanel.GetComponent<RectTransform>();
+            bgRect.anchorMin = Vector2.zero;
+            bgRect.anchorMax = Vector2.one;
+            bgRect.offsetMin = Vector2.zero;
+            bgRect.offsetMax = Vector2.zero;
+            
+            // 배경 클릭 테스트
+            var bgButton = bgPanel.AddComponent<Button>();
+            bgButton.onClick.AddListener(() => {
+                Debug.Log("[v210] Background clicked!");
+            });
+            
+            // 3. 카드 슬롯 영역
+            slotArea = new GameObject("SlotArea");
+            slotArea.transform.SetParent(combatCanvas.transform, false);
+            var slotRect = slotArea.GetComponent<RectTransform>();
+            slotRect.anchorMin = new Vector2(0.3f, 0.4f);
+            slotRect.anchorMax = new Vector2(0.7f, 0.6f);
+            slotRect.offsetMin = Vector2.zero;
+            slotRect.offsetMax = Vector2.zero;
+            
+            // 슬롯 3개 생성
+            for (int i = 0; i < 3; i++)
+            {
+                var slot = CreateSlot(i);
+                slot.transform.SetParent(slotArea.transform, false);
+                slots.Add(slot);
+            }
+            
+            // 4. 손패 영역
+            handArea = new GameObject("HandArea");
+            handArea.transform.SetParent(combatCanvas.transform, false);
+            var handRect = handArea.GetComponent<RectTransform>();
+            handRect.anchorMin = new Vector2(0.2f, 0.05f);
+            handRect.anchorMax = new Vector2(0.8f, 0.25f);
+            handRect.offsetMin = Vector2.zero;
+            handRect.offsetMax = Vector2.zero;
+            
+            // 카드 5개 생성
+            for (int i = 0; i < 5; i++)
+            {
+                var card = CreateCard(i);
+                card.transform.SetParent(handArea.transform, false);
+                cards.Add(card);
+            }
+            
+            // 5. 테스트 버튼들
+            CreateTestButton("Attack Button", new Vector2(100, 300), () => {
+                Debug.Log("[v210] Attack button clicked!");
+            });
+            
+            CreateTestButton("End Turn", new Vector2(100, 250), () => {
+                Debug.Log("[v210] End Turn clicked!");
+            });
+            
+            CreateTestButton("Draw Card", new Vector2(100, 200), () => {
+                Debug.Log("[v210] Draw Card clicked!");
+                var newCard = CreateCard(cards.Count);
+                newCard.transform.SetParent(handArea.transform, false);
+                cards.Add(newCard);
+            });
+            
+            Debug.Log("[v210] Simple combat UI created successfully!");
+            Debug.Log($"[v210] Created {cards.Count} cards and {slots.Count} slots");
+        }
+        
+        GameObject CreateCard(int index)
+        {
+            var card = new GameObject($"Card_{index}");
+            
+            var rect = card.AddComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(100, 140);
+            rect.anchoredPosition = new Vector2(-200 + index * 110, 0);
+            
+            var image = card.AddComponent<Image>();
+            image.color = new Color(0.8f, 0.7f, 0.5f, 1f);
+            image.raycastTarget = true;
+            
+            // 카드 텍스트
+            var textObj = new GameObject("CardText");
+            textObj.transform.SetParent(card.transform, false);
+            var text = textObj.AddComponent<TextMeshProUGUI>();
+            text.text = $"Card {index}";
+            text.fontSize = 16;
+            text.color = Color.black;
+            text.alignment = TextAlignmentOptions.Center;
+            text.raycastTarget = false;
+            
+            var textRect = textObj.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+            
+            // 버튼 컴포넌트로 클릭 테스트
+            var button = card.AddComponent<Button>();
+            int cardIndex = index;
+            button.onClick.AddListener(() => {
+                Debug.Log($"[v210] Card {cardIndex} clicked!");
+                image.color = Color.yellow;
+                StartCoroutine(ResetCardColor(image));
+            });
+            
+            // 간단한 드래그 기능
+            var dragHandler = card.AddComponent<SimpleDragHandler>();
+            dragHandler.canvas = combatCanvas.GetComponent<Canvas>();
+            
+            return card;
+        }
+        
+        GameObject CreateSlot(int index)
+        {
+            var slot = new GameObject($"Slot_{index}");
+            
+            var rect = slot.AddComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(120, 160);
+            rect.anchoredPosition = new Vector2(-150 + index * 150, 0);
+            
+            var image = slot.AddComponent<Image>();
+            image.color = new Color(0.3f, 0.3f, 0.4f, 0.6f);
+            image.raycastTarget = true;
+            
+            var button = slot.AddComponent<Button>();
+            int slotIndex = index;
+            button.onClick.AddListener(() => {
+                Debug.Log($"[v210] Slot {slotIndex} clicked!");
+                image.color = Color.green;
+                StartCoroutine(ResetSlotColor(image));
+            });
+            
+            return slot;
+        }
+        
+        void CreateTestButton(string label, Vector2 position, System.Action onClick)
+        {
+            var buttonObj = new GameObject(label);
+            buttonObj.transform.SetParent(combatCanvas.transform, false);
+            
+            var rect = buttonObj.AddComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(150, 40);
+            rect.anchoredPosition = position;
+            
+            var image = buttonObj.AddComponent<Image>();
+            image.color = new Color(0.5f, 0.5f, 0.7f, 1f);
+            image.raycastTarget = true;
+            
+            var button = buttonObj.AddComponent<Button>();
+            button.onClick.AddListener(() => onClick());
+            
+            var textObj = new GameObject("Label");
+            textObj.transform.SetParent(buttonObj.transform, false);
+            var text = textObj.AddComponent<TextMeshProUGUI>();
+            text.text = label;
+            text.fontSize = 14;
+            text.color = Color.white;
+            text.alignment = TextAlignmentOptions.Center;
+            text.raycastTarget = false;
+            
+            var textRect = textObj.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+        }
+        
+        IEnumerator ResetCardColor(Image img)
+        {
+            yield return new WaitForSeconds(0.3f);
+            img.color = new Color(0.8f, 0.7f, 0.5f, 1f);
+        }
+        
+        IEnumerator ResetSlotColor(Image img)
+        {
+            yield return new WaitForSeconds(0.3f);
+            img.color = new Color(0.3f, 0.3f, 0.4f, 0.6f);
+        }
+        
+        void ResetCombat()
+        {
+            if (combatCanvas != null)
+            {
+                Destroy(combatCanvas);
+                combatCanvas = null;
+            }
+            
+            cards.Clear();
+            slots.Clear();
+            
+            Debug.Log("[v210] Combat reset complete");
+        }
+    }
+    
+    // 간단한 드래그 핸들러
+    public class SimpleDragHandler : MonoBehaviour, UnityEngine.EventSystems.IBeginDragHandler, 
+        UnityEngine.EventSystems.IDragHandler, UnityEngine.EventSystems.IEndDragHandler
+    {
+        public Canvas canvas;
+        private RectTransform rectTransform;
+        private Vector3 originalPosition;
+        private Transform originalParent;
+        
+        void Awake()
+        {
+            rectTransform = GetComponent<RectTransform>();
+        }
+        
+        public void OnBeginDrag(UnityEngine.EventSystems.PointerEventData eventData)
+        {
+            Debug.Log($"[v210] Started dragging {gameObject.name}");
+            originalPosition = transform.position;
+            originalParent = transform.parent;
+            
+            // 드래그 중에는 최상위로
+            transform.SetParent(canvas.transform);
+            transform.SetAsLastSibling();
+            
+            // 반투명하게
+            var img = GetComponent<Image>();
+            if (img != null)
+            {
+                var color = img.color;
+                color.a = 0.7f;
+                img.color = color;
+            }
+        }
+        
+        public void OnDrag(UnityEngine.EventSystems.PointerEventData eventData)
+        {
+            rectTransform.position = eventData.position;
+        }
+        
+        public void OnEndDrag(UnityEngine.EventSystems.PointerEventData eventData)
+        {
+            Debug.Log($"[v210] Stopped dragging {gameObject.name}");
+            
+            // 원위치로
+            transform.SetParent(originalParent);
+            transform.position = originalPosition;
+            
+            // 불투명하게
+            var img = GetComponent<Image>();
+            if (img != null)
+            {
+                var color = img.color;
+                color.a = 1f;
+                img.color = color;
+            }
+        }
+    }
+}

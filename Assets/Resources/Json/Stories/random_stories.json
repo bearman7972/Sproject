@@ -1,0 +1,312 @@
+[
+  {
+    "id": "tavern_rumors",
+    "text": "술집에서 흥미로운 소문을 듣습니다. 북쪽 산에 고대 유적이 발견되었다고 합니다.",
+    "type": 0,
+    "progressGain": 2,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "바로 북쪽으로 향한다",
+        "stat": "STR",
+        "baseChance": 60,
+        "successRewards": [{"type": "exp", "value": 25}],
+        "failPenalties": [{"type": "hp", "value": -5}]
+      },
+      {
+        "text": "더 많은 정보를 수집한다",
+        "stat": "INT",
+        "baseChance": 70,
+        "successRewards": [{"type": "exp", "value": 15}, {"type": "gold", "value": 10}],
+        "failPenalties": []
+      },
+      {
+        "text": "무시하고 술을 마신다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "hp", "value": 2}, {"type": "mp", "value": 1}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "mysterious_stranger",
+    "text": "검은 망토를 입은 수상한 인물이 당신에게 다가옵니다. '힘을 원하는가?'",
+    "type": 0,
+    "progressGain": 3,
+    "conditions": [{"type": "progress", "minValue": 5}],
+    "choices": [
+      {
+        "text": "제안을 듣는다",
+        "stat": "MNT",
+        "baseChance": 50,
+        "successRewards": [{"type": "skill", "key": "dark_pact", "value": 1}, {"type": "infamy", "value": 5}],
+        "failPenalties": [{"type": "mp", "value": -5}]
+      },
+      {
+        "text": "거절하고 떠난다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "fame", "value": 2}],
+        "failPenalties": []
+      },
+      {
+        "text": "경비병을 부른다",
+        "stat": "DIV",
+        "baseChance": 65,
+        "successRewards": [{"type": "fame", "value": 5}, {"type": "gold", "value": 20}],
+        "failPenalties": [{"type": "infamy", "value": 3}]
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "bridge_toll",
+    "text": "다리를 건너려는데 경비병이 통행료를 요구합니다.",
+    "type": 0,
+    "progressGain": 1,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "통행료를 낸다 (10G)",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [],
+        "failPenalties": [{"type": "gold", "value": -10}]
+      },
+      {
+        "text": "몰래 건너간다",
+        "stat": "DEX",
+        "baseChance": 55,
+        "successRewards": [{"type": "exp", "value": 10}],
+        "failPenalties": [{"type": "gold", "value": -20}, {"type": "infamy", "value": 2}]
+      },
+      {
+        "text": "다른 길을 찾는다",
+        "stat": "INT",
+        "baseChance": 70,
+        "successRewards": [{"type": "exp", "value": 5}],
+        "failPenalties": [{"type": "hp", "value": -2}]
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "wounded_soldier",
+    "text": "부상당한 병사가 길가에 쓰러져 있습니다. 도움을 요청하고 있습니다.",
+    "type": 0,
+    "progressGain": 2,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "치료해준다",
+        "stat": "INT",
+        "baseChance": 60,
+        "successRewards": [{"type": "fame", "value": 8}, {"type": "item", "key": "soldier_badge", "value": 1}],
+        "failPenalties": [{"type": "hp", "value": -3}]
+      },
+      {
+        "text": "마을로 데려간다",
+        "stat": "STR",
+        "baseChance": 50,
+        "successRewards": [{"type": "fame", "value": 10}, {"type": "gold", "value": 30}],
+        "failPenalties": [{"type": "hp", "value": -5}]
+      },
+      {
+        "text": "소지품을 뒤진다",
+        "stat": "DEX",
+        "baseChance": 70,
+        "successRewards": [{"type": "gold", "value": 50}, {"type": "infamy", "value": 10}],
+        "failPenalties": [{"type": "fame", "value": -5}]
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "fortune_teller",
+    "text": "점쟁이가 당신의 운명을 봐주겠다고 합니다. '당신의 미래가 보입니다...'",
+    "type": 0,
+    "progressGain": 2,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "운세를 본다 (5G)",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 20}, {"type": "mp", "value": 3}],
+        "failPenalties": [{"type": "gold", "value": -5}]
+      },
+      {
+        "text": "사기꾼이라고 비난한다",
+        "stat": "DIV",
+        "baseChance": 45,
+        "successRewards": [{"type": "fame", "value": 3}],
+        "failPenalties": [{"type": "mp", "value": -3}, {"type": "infamy", "value": 2}]
+      },
+      {
+        "text": "정중히 거절한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "abandoned_camp",
+    "text": "버려진 야영지를 발견했습니다. 아직 불씨가 남아있는 것으로 보아 얼마 전까지 사람이 있었던 것 같습니다.",
+    "type": 0,
+    "progressGain": 2,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "조심스럽게 조사한다",
+        "stat": "INT",
+        "baseChance": 65,
+        "successRewards": [{"type": "item", "key": "camping_gear", "value": 1}, {"type": "gold", "value": 15}],
+        "failPenalties": []
+      },
+      {
+        "text": "주변을 수색한다",
+        "stat": "DEX",
+        "baseChance": 55,
+        "successRewards": [{"type": "exp", "value": 15}],
+        "failPenalties": [{"type": "hp", "value": -4}]
+      },
+      {
+        "text": "빠르게 떠난다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 5}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "rain_storm",
+    "text": "갑작스러운 폭풍우가 몰아칩니다. 비를 피할 곳을 찾아야 합니다.",
+    "type": 0,
+    "progressGain": 1,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "동굴을 찾는다",
+        "stat": "INT",
+        "baseChance": 60,
+        "successRewards": [{"type": "hp", "value": 2}],
+        "failPenalties": [{"type": "hp", "value": -3}]
+      },
+      {
+        "text": "큰 나무 아래로 간다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [],
+        "failPenalties": [{"type": "hp", "value": -2}]
+      },
+      {
+        "text": "계속 전진한다",
+        "stat": "CON",
+        "baseChance": 50,
+        "successRewards": [{"type": "exp", "value": 20}, {"type": "fame", "value": 2}],
+        "failPenalties": [{"type": "hp", "value": -5}]
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "street_performer",
+    "text": "거리의 광대가 묘기를 부리며 사람들을 즐겁게 하고 있습니다.",
+    "type": 0,
+    "progressGain": 1,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "동전을 던진다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "fame", "value": 1}],
+        "failPenalties": [{"type": "gold", "value": -2}]
+      },
+      {
+        "text": "묘기를 배운다",
+        "stat": "DEX",
+        "baseChance": 40,
+        "successRewards": [{"type": "skill", "key": "juggling", "value": 1}, {"type": "exp", "value": 15}],
+        "failPenalties": [{"type": "fame", "value": -2}]
+      },
+      {
+        "text": "구경만 한다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "mp", "value": 1}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "animal_trap",
+    "text": "숲에서 덫에 걸린 토끼를 발견했습니다. 불쌍하게 울고 있습니다.",
+    "type": 0,
+    "progressGain": 1,
+    "conditions": [],
+    "choices": [
+      {
+        "text": "토끼를 풀어준다",
+        "stat": "DEX",
+        "baseChance": 70,
+        "successRewards": [{"type": "fame", "value": 3}],
+        "failPenalties": [{"type": "hp", "value": -2}]
+      },
+      {
+        "text": "토끼를 가져간다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "item", "key": "rabbit_meat", "value": 1}],
+        "failPenalties": [{"type": "infamy", "value": 1}]
+      },
+      {
+        "text": "덫 주인을 기다린다",
+        "stat": "",
+        "baseChance": 100,
+        "successRewards": [{"type": "exp", "value": 5}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  },
+  {
+    "id": "old_library",
+    "text": "오래된 도서관을 발견했습니다. 먼지가 가득하지만 귀중한 책들이 있을 것 같습니다.",
+    "type": 0,
+    "progressGain": 2,
+    "conditions": [{"type": "progress", "minValue": 8}],
+    "choices": [
+      {
+        "text": "고서를 연구한다",
+        "stat": "INT",
+        "baseChance": 55,
+        "successRewards": [{"type": "exp", "value": 30}, {"type": "skill", "key": "ancient_knowledge", "value": 1}],
+        "failPenalties": [{"type": "mp", "value": -3}]
+      },
+      {
+        "text": "값진 책을 찾는다",
+        "stat": "DEX",
+        "baseChance": 60,
+        "successRewards": [{"type": "item", "key": "rare_book", "value": 1}],
+        "failPenalties": []
+      },
+      {
+        "text": "지도를 찾는다",
+        "stat": "INT",
+        "baseChance": 50,
+        "successRewards": [{"type": "item", "key": "treasure_map", "value": 1}],
+        "failPenalties": []
+      }
+    ],
+    "rewards": []
+  }
+]
