@@ -112,7 +112,8 @@ namespace Sproject
             {
                 if (combatUI.resetButton != null) combatUI.resetButton.interactable = true;
                 if (combatUI.escapeButton != null) combatUI.escapeButton.interactable = true;
-                // BATTLE 버튼은 ValidateBattleButton에서 관리            }
+                // BATTLE 버튼은 ValidateBattleButton에서 관리
+            }
             
             Debug.Log("[CombatState] Interaction UNLOCKED");
         }
@@ -122,7 +123,7 @@ namespace Sproject
         {
             yield return new WaitForSeconds(0.5f);
             
-            // 결과 ?�널 ?�성
+            // 결과 패널 생성
             CreateResultPanel(victory);
             
             // 3초 후 자동으로 보상 화면으로
@@ -217,7 +218,7 @@ namespace Sproject
             var bg = rewardPanel.AddComponent<Image>();
             bg.color = new Color(0.1f, 0.1f, 0.15f, 0.95f);
             
-            // 보상 ?�용
+            // 보상 내용
             if (combatSystem != null && combatSystem.currentMonster != null)
             {
                 var monster = combatSystem.currentMonster;
@@ -346,5 +347,4 @@ namespace Sproject
             }
         }
     }
-}
 }
