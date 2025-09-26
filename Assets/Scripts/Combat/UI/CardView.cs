@@ -1,4 +1,4 @@
-// Version: v232 - CardView with Animations
+// Version: v260 - P0 Complete Rework
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
@@ -24,11 +24,12 @@ namespace Sproject
         private Vector2 originalPosition;
         private int originalSiblingIndex;
         private Transform dragCanvas;
+        private CardSlot previousSlot; // P0-01: 이전 슬롯 추적
         
         // 상태 플래그
         public bool IsDragging { get; private set; }
         private bool isInSlot = false;
-        public bool IsInSlot => isInSlot;  // public getter 추가
+        public bool IsInSlot => isInSlot;
         
         public void Initialize(CardInstance card, CardCombatUI ui)
         {
@@ -42,12 +43,12 @@ namespace Sproject
             if (canvasGroup == null)
                 canvasGroup = gameObject.AddComponent<CanvasGroup>();
             
-            // A) 카드 루트만 raycastTarget=ON
+            // 카드 루트만 raycastTarget=ON
             var img = GetComponent<Image>();
             if (img != null)
                 img.raycastTarget = true;
             
-            // A) 모든 자식 Text/Image는 raycastTarget=OFF
+            // 모든 자식 Text/Image는 raycastTarget=OFF
             var childGraphics = GetComponentsInChildren<Graphic>(true);
             foreach (var graphic in childGraphics)
             {
@@ -80,50 +81,45 @@ namespace Sproject
         
         public void OnBeginDrag(PointerEventData eventData)
         {
-            // P0-01 Fix: Check if locked first
+            // P0-02 Fix: 잠금 상태 확인
             if (SlotManager.Instance != null && SlotManager.Instance.IsLocked())
             {
-                Debug.LogWarning("[CardView] Cannot drag - combat is resolving!");
+                Debug.LogWarning($"[CardView] LOCKED - Cannot drag during combat resolution");
                 return;
             }
             
             if (IsDragging) return;
             
-            // P0-01 Fix: Allow dragging from slot
-            if (isInSlot)
-            {
-                // Remove from current slot
-                if (cardInstance.currentSlotIndex >= 0)
-                {
-                    var currentSlot = combatSystem?.playerSlots[cardInstance.currentSlotIndex];
-                    if (currentSlot != null)
-                    {
-                        currentSlot.placedCard = null;
-                        currentSlot.UpdateVisual();
-                    }
-                }
-                isInSlot = false;
-            }
-            
             IsDragging = true;
+            
+            // P0-01 Fix: 슬롯에서 드래그 시작 처리
+            if (isInSlot && cardInstance.currentSlotIndex >= 0)
+            {
+                previousSlot = combatSystem?.playerSlots[cardInstance.currentSlotIndex];
+                if (previousSlot != null)
+                {
+                    Debug.Log($"[CardView] Dragging from slot {cardInstance.currentSlotIndex}");
+                    previousSlot.placedCard = null;
+                    previousSlot.UpdateVisual();
+                }
+            }
             
             // 원본 위치 저장
             originalParent = transform.parent;
             originalPosition = GetComponent<RectTransform>().anchoredPosition;
             originalSiblingIndex = transform.GetSiblingIndex();
             
-            // B) DragLayer로 이동
+            // DragLayer로 이동
             if (dragCanvas != null)
             {
                 transform.SetParent(dragCanvas, true);
                 transform.SetAsLastSibling();
             }
             
-            // A) 드래그 시작 시 blocksRaycasts=false
             canvasGroup.blocksRaycasts = false;
             canvasGroup.alpha = 0.8f;
             
-            Debug.Log($"[DRAG-BEGIN] Card {cardInstance.cardData.cardName} from slot {cardInstance.currentSlotIndex}");
+            Debug.Log($"[CardView] BEGIN DRAG: {cardInstance.cardData.cardName}");
         }
         
         public void OnDrag(PointerEventData eventData)
@@ -140,16 +136,17 @@ namespace Sproject
             
             IsDragging = false;
             canvasGroup.alpha = 1f;
+            canvasGroup.blocksRaycasts = true;
             
-            // P0-01 Fix: Check if locked
+            // P0-02 Fix: 잠금 상태 재확인
             if (SlotManager.Instance != null && SlotManager.Instance.IsLocked())
             {
-                ReturnToHand();
-                canvasGroup.blocksRaycasts = true;
+                Debug.LogWarning("[CardView] LOCKED - Returning to previous position");
+                ReturnToPreviousPosition();
                 return;
             }
             
-            // D) 단일 Raycast 판정
+            // Raycast로 타겟 찾기
             var results = new System.Collections.Generic.List<RaycastResult>();
             EventSystem.current.RaycastAll(eventData, results);
             
@@ -166,69 +163,126 @@ namespace Sproject
             
             bool placed = false;
             
-            // P0-01 Fix: Handle slot with existing card (swap)
+            // P0-01 Fix: 교체/배치 처리
             if (targetSlot != null)
             {
-                if (targetSlot.placedCard != null)
+                if (targetSlot == previousSlot)
                 {
-                    // Swap cards
-                    CardInstance oldCard = null;
-                    if (SlotManager.Instance != null)
-                    {
-                        placed = SlotManager.Instance.TrySwapCard(cardInstance, targetSlot, out oldCard);
-                        if (placed && oldCard != null)
-                        {
-                            // Old card returns to hand
-                            Debug.Log($"[CardView] Swapped {oldCard.cardData.cardName} with {cardInstance.cardData.cardName}");
-                        }
-                    }
+                    // 같은 슬롯으로 돌아감
+                    targetSlot.placedCard = cardInstance;
+                    cardInstance.currentSlotIndex = targetSlot.slotIndex;
+                    MoveToSlot(targetSlot);
+                    placed = true;
+                    Debug.Log($"[CardView] Returned to same slot {targetSlot.slotIndex}");
                 }
-                else
+                else if (targetSlot.placedCard != null)
                 {
-                    // Empty slot - normal placement
-                    if (SlotManager.Instance != null)
+                    // P0-01: 다른 카드와 교체
+                    var existingCard = targetSlot.placedCard;
+                    Debug.Log($"[CardView] SWAP: {cardInstance.cardData.cardName} <-> {existingCard.cardData.cardName}");
+                    
+                    // 기존 카드를 이전 슬롯이나 손패로
+                    if (previousSlot != null)
                     {
-                        placed = SlotManager.Instance.TryPlaceCard(cardInstance, targetSlot);
+                        // 서로 위치 교체
+                        previousSlot.placedCard = existingCard;
+                        existingCard.currentSlotIndex = previousSlot.slotIndex;
+                        
+                        // 기존 카드 뷰 찾아서 이동
+                        if (combatUI != null)
+                        {
+                            combatUI.MoveCardToSlot(existingCard, previousSlot);
+                        }
                     }
                     else
                     {
-                        targetSlot.placedCard = cardInstance;
-                        cardInstance.currentSlotIndex = targetSlot.slotIndex;
-                        placed = true;
+                        // 이전 슬롯이 없으면 손패로
+                        existingCard.currentSlotIndex = -1;
+                        if (combatUI != null)
+                        {
+                            combatUI.ReturnCardToHand(existingCard);
+                        }
                     }
+                    
+                    // 새 카드를 타겟 슬롯에
+                    targetSlot.placedCard = cardInstance;
+                    cardInstance.currentSlotIndex = targetSlot.slotIndex;
+                    MoveToSlot(targetSlot);
+                    placed = true;
+                }
+                else
+                {
+                    // 빈 슬롯에 배치
+                    targetSlot.placedCard = cardInstance;
+                    cardInstance.currentSlotIndex = targetSlot.slotIndex;
+                    MoveToSlot(targetSlot);
+                    placed = true;
+                    Debug.Log($"[CardView] Placed in empty slot {targetSlot.slotIndex}");
                 }
                 
-                if (placed)
+                // 이전 슬롯 정리
+                if (previousSlot != null && previousSlot != targetSlot)
                 {
-                    // 슬롯에 배치
-                    transform.SetParent(targetSlot.transform, false);
-                    GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
-                    isInSlot = true;
-                    
-                    // 슬롯 위치로 애니메이션
-                    StartCoroutine(SnapToSlot());
+                    previousSlot.UpdateVisual();
                 }
             }
             
-            // 배치 실패 시 원위치
+            // 배치 실패 시 처리
             if (!placed)
             {
-                ReturnToHand();
+                if (previousSlot != null)
+                {
+                    // 원래 슬롯으로 복귀
+                    previousSlot.placedCard = cardInstance;
+                    cardInstance.currentSlotIndex = previousSlot.slotIndex;
+                    MoveToSlot(previousSlot);
+                    Debug.Log($"[CardView] Returned to previous slot {previousSlot.slotIndex}");
+                }
+                else
+                {
+                    // 손패로 복귀
+                    ReturnToHand();
+                    Debug.Log("[CardView] Returned to hand");
+                }
             }
             
-            // A) 드래그 종료 시 blocksRaycasts=true 복구
-            canvasGroup.blocksRaycasts = true;
-            
-            // C) DragLayer 비우기 확인
-            if (dragCanvas != null)
+            // UI 업데이트
+            if (combatUI != null)
             {
-                Debug.Log($"[DRAG-END] {cardInstance.cardData.cardName} placed={placed}, slot={cardInstance.currentSlotIndex}");
+                combatUI.UpdateBattleButton();
+                combatUI.ValidateCardStates();
+            }
+            
+            previousSlot = null;
+            Debug.Log($"[CardView] END DRAG: {cardInstance.cardData.cardName} at slot {cardInstance.currentSlotIndex}");
+        }
+        
+        void MoveToSlot(CardSlot slot)
+        {
+            transform.SetParent(slot.transform, false);
+            GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
+            isInSlot = true;
+            StartCoroutine(SnapToSlot());
+        }
+        
+        void ReturnToPreviousPosition()
+        {
+            if (previousSlot != null)
+            {
+                previousSlot.placedCard = cardInstance;
+                cardInstance.currentSlotIndex = previousSlot.slotIndex;
+                MoveToSlot(previousSlot);
+            }
+            else
+            {
+                ReturnToHand();
             }
         }
         
         public void ReturnToHand()
         {
             isInSlot = false;
+            cardInstance.currentSlotIndex = -1;
             transform.SetParent(originalParent, false);
             transform.SetSiblingIndex(originalSiblingIndex);
             GetComponent<RectTransform>().anchoredPosition = originalPosition;
@@ -237,6 +291,7 @@ namespace Sproject
         public void MoveToHand(Transform handParent, Vector2 targetPos)
         {
             isInSlot = false;
+            cardInstance.currentSlotIndex = -1;
             transform.SetParent(handParent, false);
             GetComponent<RectTransform>().anchoredPosition = targetPos;
             canvasGroup.blocksRaycasts = true;
@@ -245,53 +300,81 @@ namespace Sproject
         
         IEnumerator SnapToSlot()
         {
-            // 카드 플레이 애니메이션 사용
-            yield return CardAnimator.PlayCardAnimation(transform, transform.parent, 0.4f);
+            var rect = GetComponent<RectTransform>();
+            float time = 0;
+            Vector2 startPos = rect.anchoredPosition;
+            
+            while (time < 0.2f)
+            {
+                time += Time.deltaTime;
+                rect.anchoredPosition = Vector2.Lerp(startPos, Vector2.zero, time / 0.2f);
+                yield return null;
+            }
+            
+            rect.anchoredPosition = Vector2.zero;
         }
         
         public void OnPointerClick(PointerEventData eventData)
         {
             if (IsDragging) return;
             
-            // P0-01 Fix: Check if locked
+            // P0-02 Fix: 잠금 확인
             if (SlotManager.Instance != null && SlotManager.Instance.IsLocked())
             {
-                Debug.LogWarning("[CardView] Cannot click - combat is resolving!");
+                Debug.LogWarning("[CardView] LOCKED - Cannot click during combat");
                 return;
             }
             
-            // 우클릭 처리 (슬롯에서 회수)
-            if (eventData.button == PointerEventData.InputButton.Right && isInSlot)
+            // 우클릭: 슬롯에서 회수
+            if (eventData.button == PointerEventData.InputButton.Right)
             {
-                Debug.Log($"[CardView] Right-click removing card from slot");
-                combatUI?.RequestReturnCard(cardInstance);
+                if (isInSlot && cardInstance.currentSlotIndex >= 0)
+                {
+                    Debug.Log($"[CardView] Right-click return from slot {cardInstance.currentSlotIndex}");
+                    
+                    var slot = combatSystem?.playerSlots[cardInstance.currentSlotIndex];
+                    if (slot != null)
+                    {
+                        slot.placedCard = null;
+                        slot.UpdateVisual();
+                    }
+                    
+                    combatUI?.ReturnCardToHand(cardInstance);
+                }
                 return;
             }
             
-            // 슬롯에 있는 카드 클릭 시 손패로 복귀
-            if (isInSlot && combatUI != null)
+            // 좌클릭: 빠른 배치/회수
+            if (isInSlot)
             {
-                Debug.Log($"[CardView] Removing card from slot");
-                combatUI.RequestReturnCard(cardInstance);
-                return;
+                // 슬롯에서 회수
+                if (cardInstance.currentSlotIndex >= 0)
+                {
+                    var slot = combatSystem?.playerSlots[cardInstance.currentSlotIndex];
+                    if (slot != null)
+                    {
+                        slot.placedCard = null;
+                        slot.UpdateVisual();
+                    }
+                    
+                    combatUI?.ReturnCardToHand(cardInstance);
+                    Debug.Log($"[CardView] Click return from slot {cardInstance.currentSlotIndex}");
+                }
             }
-            
-            // 손패의 카드 클릭 시 빈 슬롯에 빠른 배치
-            if (!isInSlot && combatUI != null)
+            else
             {
-                // 빈 슬롯 찾기
+                // 빈 슬롯에 빠른 배치
                 for (int i = 0; i < 3; i++)
                 {
                     var slot = combatSystem?.playerSlots[i];
                     if (slot != null && slot.placedCard == null)
                     {
-                        Debug.Log($"[CardView] Quick place to slot {i}");
-                        combatUI.RequestPlaceCard(cardInstance, i);
+                        slot.placedCard = cardInstance;
+                        cardInstance.currentSlotIndex = i;
+                        MoveToSlot(slot);
                         
-                        // 슬롯으로 이동 애니메이션
-                        transform.SetParent(slot.transform, false);
-                        isInSlot = true;
-                        StartCoroutine(SnapToSlot());
+                        combatUI?.UpdateBattleButton();
+                        Debug.Log($"[CardView] Quick place to slot {i}");
                         break;
                     }
                 }
@@ -302,11 +385,8 @@ namespace Sproject
         {
             if (IsDragging || isInSlot) return;
             
-            // 애니메이션 호버 효과
-            StopAllCoroutines();
-            StartCoroutine(CardAnimator.HoverAnimation(transform, true));
-            
-            // 카드를 최상단으로
+            // 호버 효과
+            transform.localScale = Vector3.one * 1.1f;
             transform.SetAsLastSibling();
         }
         
@@ -314,9 +394,8 @@ namespace Sproject
         {
             if (IsDragging) return;
             
-            // 애니메이션 호버 해제
-            StopAllCoroutines();
-            StartCoroutine(CardAnimator.HoverAnimation(transform, false));
+            // 호버 해제
+            transform.localScale = Vector3.one;
         }
     }
 }

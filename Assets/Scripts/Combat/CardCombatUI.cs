@@ -871,9 +871,22 @@ namespace Sproject
             return new Vector2(startX + index * cardSpacing, 0);
         }
         
-        void UpdateBattleButton()
+        public void UpdateBattleButton()
         {
             if (endTurnButton == null) return;
+            
+            // P0-02: Check if locked
+            if (SlotManager.Instance != null && SlotManager.Instance.IsLocked())
+            {
+                endTurnButton.interactable = false;
+                var btnText = endTurnButton.GetComponentInChildren<Text>();
+                if (btnText != null)
+                {
+                    btnText.text = "RESOLVING...";
+                    btnText.color = new Color(0.5f, 0.5f, 0.5f);
+                }
+                return;
+            }
             
             int placedCount = placedCardUids.Count;
             bool canBattle = placedCount == 3;
@@ -889,8 +902,76 @@ namespace Sproject
             var buttonText = endTurnButton.GetComponentInChildren<Text>();
             if (buttonText != null)
             {
-                buttonText.text = canBattle ? "END TURN" : $"Place {3 - placedCount}";
+                buttonText.text = canBattle ? "BATTLE" : $"Place {3 - placedCount} more";
+                buttonText.color = canBattle ? Color.white : new Color(0.7f, 0.7f, 0.7f);
             }
+        }
+        
+        // === P0 Card State Management ===
+        public void ValidateCardStates()
+        {
+            Debug.Log("[CardCombatUI] Validating card states...");
+            
+            // Check all slots
+            for (int i = 0; i < 3; i++)
+            {
+                var slot = combatSystem?.playerSlots[i];
+                if (slot != null && slot.placedCard != null)
+                {
+                    if (slot.placedCard.currentSlotIndex != i)
+                    {
+                        Debug.LogError($"[CardCombatUI] GHOST SLOT: Slot {i} has card with index {slot.placedCard.currentSlotIndex}");
+                        slot.placedCard.currentSlotIndex = i; // Fix
+                    }
+                }
+            }
+            
+            // Update placed cards tracking
+            placedCardUids.Clear();
+            foreach (var slot in combatSystem.playerSlots)
+            {
+                if (slot != null && slot.placedCard != null)
+                {
+                    placedCardUids.Add(slot.placedCard.instanceId);
+                }
+            }
+            
+            UpdateBattleButton();
+        }
+        
+        public void MoveCardToSlot(CardInstance card, CardSlot slot)
+        {
+            if (card == null || slot == null) return;
+            
+            Debug.Log($"[CardCombatUI] Moving {card.cardData.cardName} to slot {slot.slotIndex}");
+            
+            // Find card view
+            if (cardViewsByUid.TryGetValue(card.instanceId, out var view))
+            {
+                view.transform.SetParent(slot.transform, false);
+                view.GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
+                placedCardUids.Add(card.instanceId);
+            }
+        }
+        
+        public void ReturnCardToHand(CardInstance card)
+        {
+            if (card == null) return;
+            
+            Debug.Log($"[CardCombatUI] Returning {card.cardData.cardName} to hand");
+            
+            card.currentSlotIndex = -1;
+            placedCardUids.Remove(card.instanceId);
+            
+            // Find card view
+            if (cardViewsByUid.TryGetValue(card.instanceId, out var view))
+            {
+                var targetPos = CalculateHandPosition(card);
+                view.MoveToHand(handArea, targetPos);
+            }
+            
+            ArrangeHandManual();
+            UpdateBattleButton();
         }
         
         // === UI Updates ===
@@ -981,8 +1062,12 @@ namespace Sproject
         // === Combat Log ===
         void AddBattleLog(string message)
         {
-            battleLogLines.Add($"[{Time.time:F1}] {message}");
-            if (battleLogLines.Count > 4)
+            // P1-01: Enhanced battle log with timestamp and turn info
+            string logEntry = $"[T{combatSystem?.currentTurn ?? 0}] {message}";
+            battleLogLines.Add(logEntry);
+            
+            // Keep only last 6 lines
+            if (battleLogLines.Count > 6)
             {
                 battleLogLines.RemoveAt(0);
             }
@@ -991,6 +1076,8 @@ namespace Sproject
             {
                 battleLog.text = string.Join("\n", battleLogLines);
             }
+            
+            Debug.Log($"[BattleLog] {logEntry}");
         }
         
         // === Button Events ===
@@ -1290,8 +1377,9 @@ namespace Sproject
             float critMultiplier = isCritical ? 2.0f : 1.0f;
             string critText = isCritical ? " ★CRIT★" : "";
             
-            // Show card names in log
-            AddBattleLog($"[{playerCard.cardData.cardName}] vs [{monsterCard.cardData.cardName}]");
+            // P1-01: Enhanced battle log
+            string slotInfo = $"Slot {System.Array.IndexOf(combatSystem.playerSlots, playerCard) + 1}";
+            AddBattleLog($"{slotInfo}: [{playerCard.cardData.cardName}] vs [{monsterCard.cardData.cardName}]");
             
             if (pType == CombatCardType.Attack && mType == CombatCardType.Attack)
             {
@@ -1299,11 +1387,11 @@ namespace Sproject
                 int mDamage = Mathf.RoundToInt(monsterCard.cardData.baseDamage * 0.5f);
                 combatSystem.currentMonster.currentHP -= pDamage;
                 combatSystem.player.HP -= mDamage;
-                AddBattleLog($"⚔ Clash! P:{pDamage}{critText} / M:{mDamage}");
+                AddBattleLog($"⚔ Clash! Player:{pDamage}{critText} / Monster:{mDamage}");
             }
             else if (pType == CombatCardType.Attack && mType == CombatCardType.Defense)
             {
-                AddBattleLog($"🛡 Monster blocked!");
+                AddBattleLog($"🛡 Blocked by monster!");
             }
             else if (pType == CombatCardType.Attack && mType == CombatCardType.Evade)
             {
@@ -1312,7 +1400,7 @@ namespace Sproject
                 {
                     int damage = Mathf.RoundToInt(playerCard.cardData.baseDamage * critMultiplier);
                     combatSystem.currentMonster.currentHP -= damage;
-                    AddBattleLog($"✓ Hit through evade! -{damage}{critText}");
+                    AddBattleLog($"✓ Hit! -{damage}{critText} to monster");
                 }
                 else
                 {
@@ -1330,7 +1418,7 @@ namespace Sproject
                 {
                     int damage = monsterCard.cardData.baseDamage;
                     combatSystem.player.HP -= damage;
-                    AddBattleLog($"✗ Monster hit! -{damage}");
+                    AddBattleLog($"✗ Hit! -{damage} to player");
                 }
                 else
                 {
@@ -1345,6 +1433,9 @@ namespace Sproject
             {
                 AddBattleLog("💨 Double evade!");
             }
+            
+            // P1-01: Log HP changes
+            AddBattleLog($"HP: Player {combatSystem.player.HP}/{20 + (combatSystem.player.CON / 3)} | Monster {combatSystem.currentMonster.currentHP}/{combatSystem.currentMonster.hp}");
         }
         
         // === Hand arrangement without LayoutGroup ===
