@@ -1,4 +1,4 @@
-// Version: v259 - P0 치명 버그 ?�정 (?�투 ?�태 관�?강화)
+// Version: v259 - P0 치명 버그 수정 (전투 상태 관리 강화)
 using UnityEngine;
 using UnityEngine.UI;
 using System.Collections;
@@ -6,17 +6,17 @@ using System.Collections;
 namespace Sproject
 {
     /// <summary>
-    /// ?�투 ?�태 관리자 - P0-03, P0-04 문제 ?�결
+    /// 전투 상태 관리자 - P0-03, P0-04 문제 해결
     /// </summary>
     public class CombatStateController : MonoBehaviour
     {
         public enum CombatPhase
         {
             None,
-            Placement,    // 카드 배치 ?�계
-            Resolving,    // ?�투 ?�결 �?(?�금)
-            Result,       // 결과 ?�시
-            Reward        // 보상 ?�면
+            Placement,    // 카드 배치 단계
+            Resolving,    // 전투 해결 중 (잠금)
+            Result,       // 결과 표시
+            Reward        // 보상 화면
         }
         
         public CombatPhase CurrentPhase { get; private set; } = CombatPhase.None;
@@ -53,20 +53,20 @@ namespace Sproject
             CurrentPhase = CombatPhase.Result;
             Debug.Log($"[CombatState] Phase: RESULT - Victory: {victory}");
             
-            // P0-04 ?�정: 결과 ?�면 ?�시
+            // P0-04 수정: 결과 화면 표시
             StartCoroutine(ShowResultScreen(victory));
         }
         
-        // P0-03 ?�정: ?�호?�용 ?�금/?�제
+        // P0-03 수정: 상호작용 잠금/해제
         void LockInteraction()
         {
-            // SlotManager ?�금
+            // SlotManager 잠금
             if (SlotManager.Instance != null)
             {
                 SlotManager.Instance.SetLocked(true);
             }
             
-            // 모든 카드 ?�호?�용 비활?�화
+            // 모든 카드 상호작용 비활성화
             var cards = FindObjectsByType<CardView>(FindObjectsSortMode.None);
             foreach (var card in cards)
             {
@@ -77,7 +77,7 @@ namespace Sproject
                 }
             }
             
-            // 모든 버튼 비활?�화
+            // 모든 버튼 비활성화
             if (combatUI != null)
             {
                 if (combatUI.endTurnButton != null) combatUI.endTurnButton.interactable = false;
@@ -90,13 +90,13 @@ namespace Sproject
         
         void UnlockInteraction()
         {
-            // SlotManager ?�금 ?�제
+            // SlotManager 잠금 해제
             if (SlotManager.Instance != null)
             {
                 SlotManager.Instance.SetLocked(false);
             }
             
-            // 카드 ?�호?�용 복원
+            // 카드 상호작용 복원
             var cards = FindObjectsByType<CardView>(FindObjectsSortMode.None);
             foreach (var card in cards)
             {
@@ -107,17 +107,17 @@ namespace Sproject
                 }
             }
             
-            // 버튼 ?�태 복원 (?�투 종료가 ?�닌 경우�?
+            // 버튼 상태 복원 (전투 종료가 아닌 경우만)
             if (combatUI != null && CurrentPhase == CombatPhase.Placement)
             {
                 if (combatUI.resetButton != null) combatUI.resetButton.interactable = true;
                 if (combatUI.escapeButton != null) combatUI.escapeButton.interactable = true;
-                // BATTLE 버튼?� ValidateBattleButton?�서 관�?            }
+                // BATTLE 버튼은 ValidateBattleButton에서 관리            }
             
             Debug.Log("[CombatState] Interaction UNLOCKED");
         }
         
-        // P0-04 ?�정: ?�투 결과 ?�면
+        // P0-04 수정: 전투 결과 화면
         IEnumerator ShowResultScreen(bool victory)
         {
             yield return new WaitForSeconds(0.5f);

@@ -1,4 +1,4 @@
-// Version: v259 - P0 치명 버그 ?�정 ?�료
+// Version: v259 - P0 치명 버그 수정 완료
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -64,7 +64,7 @@ namespace Sproject
         {
             LoadFeatureFlags();
             
-            // v259 - P0-01 ?�정: 카드 ?�수 콜백 ?�록
+            // v259 - P0-01 수정: 카드 회수 콜백 등록
             if (SlotManager.Instance != null)
             {
                 SlotManager.Instance.onCardReturnedToHand = OnCardReturnedToHand;
@@ -111,28 +111,28 @@ namespace Sproject
             return defaultValue;
         }
         
-        // v259 - P0-01 ?�정: 카드가 ?�패�??�아??콜백
+        // v259 - P0-01 수정: 카드가 손패로 돌아올 때 콜백
         void OnCardReturnedToHand(CardInstance card)
         {
             if (card == null) return;
             
             Debug.Log($"[CardCombatUI] Card returned to hand: {card.cardData.cardName}");
             
-            // 카드�?찾기
+            // 카드뷰 찾기
             if (cardViewsByUid.TryGetValue(card.instanceId, out var view))
             {
-                // ?�패�??�동
+                // 손패로 이동
                 var targetPos = CalculateHandPosition(card);
                 view.MoveToHand(handArea, targetPos);
                 view.canvasGroup.blocksRaycasts = true;
                 view.canvasGroup.interactable = true;
                 
-                // ?�패?�서 ?�거
+                // 배치에서 제거
                 placedCardUids.Remove(card.instanceId);
             }
             else
             {
-                // 뷰�? ?�으�??�로 ?�성
+                // 뷰가 없으면 새로 생성
                 Debug.LogWarning($"[CardCombatUI] View not found for {card.cardData.cardName}, creating new...");
                 var cardObj = CreateCard(card, handArea);
                 var newView = cardObj.GetComponent<CardView>();
@@ -142,7 +142,8 @@ namespace Sproject
                 cardViewsByUid[card.instanceId] = newView;
             }
             
-            // ?�패 ?�배�?            ArrangeHandManual();
+            // 손패 재배치
+            ArrangeHandManual();
             UpdateBattleButton();
         }
         
@@ -151,13 +152,15 @@ namespace Sproject
             Debug.Log("[CardCombatUI] Initialize with integrated layout");
             combatSystem = system;
             
-            // ?�태 초기??            cardViewsByUid.Clear();
+            // 상태 초기화
+            cardViewsByUid.Clear();
             playerHandViews.Clear();
             monsterCardViews.Clear();
             placedCardUids.Clear();
             battleLogLines.Clear();
             
-            // UI ?�성 ?�는 검�?            if (combatRoot == null)
+            // UI 생성 또는 검색
+            if (combatRoot == null)
             {
                 CreateIntegratedUI();
             }
@@ -190,7 +193,8 @@ namespace Sproject
                 canvas.AddComponent<GraphicRaycaster>();
             }
             
-            // 기존 ?�널 ?�기�?            HideExistingPanels();
+            // 기존 패널 숨기기
+            HideExistingPanels();
             
             // Ensure EventSystem exists
             EnsureEventSystem();
@@ -199,21 +203,21 @@ namespace Sproject
             combatRoot = CreatePanel("CombatRoot", canvas.transform, Vector2.zero, Vector2.one);
             var rootImg = combatRoot.GetComponent<Image>();
             rootImg.color = new Color(0.05f, 0.05f, 0.08f, 1f);
-            rootImg.raycastTarget = false; // A) ?�널 ?�릭 차단 ?�거
+            rootImg.raycastTarget = false; // A) 패널 클릭 차단 제거
             
             // VS Area (?�단 58%)
             vsArea = CreatePanel("VSArea", combatRoot.transform, 
                 new Vector2(0, 0.42f), Vector2.one);
-            vsArea.GetComponent<Image>().raycastTarget = false; // A) VS Area ?�릭 차단 ?�거
+            vsArea.GetComponent<Image>().raycastTarget = false; // A) VS Area 클릭 차단 제거
             CreateVSAreaElements();
             
             // Player Field (?�단 42%)
             playerField = CreatePanel("PlayerField", combatRoot.transform,
                 Vector2.zero, new Vector2(1, 0.42f));
-            playerField.GetComponent<Image>().raycastTarget = false; // A) Player Field ?�릭 차단 ?�거
+            playerField.GetComponent<Image>().raycastTarget = false; // A) Player Field 클릭 차단 제거
             CreatePlayerFieldElements();
             
-            // DragCanvas (최상?? ?�래�??�용)
+            // DragCanvas (최상위 드래그 전용)
             dragCanvas = CreatePanel("DragCanvas", combatRoot.transform, 
                 Vector2.zero, Vector2.one);
             var dragCanvasComp = dragCanvas.AddComponent<Canvas>();
@@ -236,14 +240,14 @@ namespace Sproject
             rect.offsetMax = Vector2.zero;
             
             var image = panel.AddComponent<Image>();
-            image.color = new Color(0, 0, 0, 0); // ?�명
+            image.color = new Color(0, 0, 0, 0); // 투명
             
             return panel;
         }
         
         void CreateVSAreaElements()
         {
-            // Monster Portrait (240x240, 좌측 ?�단)
+            // Monster Portrait (240x240, 좌측 상단)
             var portraitObj = new GameObject("MonsterPortrait");
             portraitObj.transform.SetParent(vsArea.transform, false);
             var portraitRect = portraitObj.AddComponent<RectTransform>();
@@ -254,10 +258,10 @@ namespace Sproject
             monsterPortrait = portraitObj.AddComponent<Image>();
             monsterPortrait.color = new Color(0.5f, 0.2f, 0.2f);
             
-            // Monster HP Bar (?�측 ?�단)
+            // Monster HP Bar (우측 상단)
             CreateMonsterHPBar();
             
-            // Monster Illustration (중앙 ??배경)
+            // Monster Illustration (중앙 큰 배경)
             var illustObj = new GameObject("MonsterIllustration");
             illustObj.transform.SetParent(vsArea.transform, false);
             var illustRect = illustObj.AddComponent<RectTransform>();
@@ -265,7 +269,7 @@ namespace Sproject
             illustRect.anchorMax = new Vector2(0.8f, 0.8f);
             monsterIllustration = illustObj.AddComponent<Image>();
             monsterIllustration.color = new Color(0.3f, 0.2f, 0.2f, 0.3f);
-            monsterIllustration.raycastTarget = false; // A) 배경 ?��?지 ?�릭 차단 ?�거
+            monsterIllustration.raycastTarget = false; // A) 배경 이미지 클릭 차단 제거
             
             // Enemy Slots (중앙 ?�단, ??540)
             var enemySlotsObj = new GameObject("EnemySlots");

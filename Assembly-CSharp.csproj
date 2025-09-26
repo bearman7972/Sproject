@@ -66,8 +66,6 @@
   <ItemGroup>
     <Compile Include="Assets\Scripts\Combat\CardCombatUI.cs" />
     <Compile Include="Assets\Scripts\UI\Combat\CombatIntro.cs" />
-    <Compile Include="Assets\Scripts\UI\MainGameFixes.cs" />
-    <Compile Include="Assets\Scripts\UI\CombatTestMode.cs" />
     <Compile Include="Assets\Scripts\UI\CardAnimation.cs" />
     <Compile Include="Assets\Scripts\UI\StoryUI.cs" />
     <Compile Include="Assets\Scripts\Combat\UI\CardView.cs" />
@@ -109,7 +107,6 @@
     <Compile Include="Assets\Scripts\UI\SimpleCardTest.cs" />
     <Compile Include="Assets\Scripts\Combat\RaycastBlockerFix.cs" />
     <Compile Include="Assets\Scripts\Combat\CardAnimations.cs" />
-    <Compile Include="Assets\Scripts\Combat\CardCombatUI_DAMAGED.cs" />
     <Compile Include="Assets\Scripts\Combat\CombatStateMachine.cs" />
     <Compile Include="Assets\Scripts\Models\StoryData.cs" />
     <Compile Include="Assets\Scripts\Models\PlayerState.cs" />
@@ -122,7 +119,6 @@
     <Compile Include="Assets\Scripts\Systems\EndingSystem.cs" />
     <Compile Include="Assets\Scripts\Helpers\JsonHelper.cs" />
     <Compile Include="Assets\Scripts\Combat\DragLayerManager.cs" />
-    <Compile Include="Assets\Scripts\Combat\CombatUIForcer.cs" />
     <Compile Include="Assets\Scripts\Systems\TutorialSystem.cs" />
     <Compile Include="Assets\Scripts\Core\StartupFix.cs" />
     <Compile Include="Assets\Scripts\Combat\CombatQuickFix.cs" />
@@ -142,7 +138,6 @@
     <Compile Include="Assets\Scripts\UI\SimpleCardHand.cs" />
     <Compile Include="Assets\Scripts\Systems\TextEffectSystem.cs" />
     <Compile Include="Assets\Scripts\Combat\RuntimeDiagnostics.cs" />
-    <Compile Include="Assets\Scripts\UI\CombatSceneSetup.cs" />
     <Compile Include="Assets\Scripts\Combat\MonsterView.cs" />
     <Compile Include="Assets\Scripts\Core\Game.cs" />
     <Compile Include="Assets\Scripts\Core\GameStateManager.cs" />
@@ -157,7 +152,6 @@
     <Compile Include="Assets\Scripts\Test\_archived\CombatTestController.cs" />
     <Compile Include="Assets\Scripts\Models\GameModels.cs" />
     <Compile Include="Assets\Scripts\Systems\SoundSystem.cs" />
-    <Compile Include="Assets\Scripts\Combat\CombatBugFixer.cs" />
     <Compile Include="Assets\Scripts\Systems\DeckCombatSystem.cs" />
     <Compile Include="Assets\Scripts\Systems\SoundManager.cs" />
     <Compile Include="Assets\Scripts\UI\SkillUI.cs" />

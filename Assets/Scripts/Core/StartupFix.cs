@@ -111,7 +111,7 @@ namespace Sproject
             titleRect.sizeDelta = new Vector2(600, 100);
             
             // Create START button
-            CreateButton(canvas.transform, "게임 ?�작", new Vector2(0.5f, 0.5f), () => {
+            CreateButton(canvas.transform, "게임 시작", new Vector2(0.5f, 0.5f), () => {
                 Debug.Log("[StartupFix] Starting game...");
                 var game = FindFirstObjectByType<Game>();
                 if (game != null)
@@ -136,7 +136,7 @@ namespace Sproject
             });
             
             // Create TEST COMBAT button
-            CreateButton(canvas.transform, "?�투 ?�스??(F3)", new Vector2(0.5f, 0.35f), () => {
+            CreateButton(canvas.transform, "전투 테스트(F3)", new Vector2(0.5f, 0.35f), () => {
                 Debug.Log("[StartupFix] Testing combat...");
                 
                 // Find or create combat system
@@ -154,7 +154,7 @@ namespace Sproject
                     var monster = new Monster
                     {
                         id = "goblin_test",
-                        name = "?�스??고블�?,
+                        name = "테스트 고블린",
                         cp = 10,
                         hp = 30,
                         currentHP = 30,

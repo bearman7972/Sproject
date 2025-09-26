@@ -1,11 +1,11 @@
-            // ESC: ?�버�??�보            // F5: ?�스???�투 종료            // F3: ?�스???�투            // ?�스?�용 UI ?�성// Version: v231 - Fixed Combat Launcher with Animation
+// Version: v231 - Fixed Combat Launcher with Animation
 using UnityEngine;
 
 namespace Sproject
 {
     /// <summary>
-    /// ?�른 ?�못???�투 ?�스?�들??비활?�화?�고,
-    /// F3 ?�로 ?�스???�투�??�작?????�게 ?�는 ?�크립트
+    /// 전투 테스트를 위한 런처
+    /// F3 키로 테스트 전투를 시작할 수 있게 하는 스크립트
     /// </summary>
     public class FixedCombatLauncher : MonoBehaviour
     {
@@ -13,40 +13,17 @@ namespace Sproject
         private CardCombatUI combatUI;
         private CardCombatSystem combatSystem;
         private PlayerState testPlayer;
-        private bool isTestMode = false; // ?�스??모드 ?�래�?        
-        // [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        // static void AutoInit()
-        // {
-        //     Debug.Log("[FixedCombat] Initializing correct combat system");
-        //     
-        //     // ?�른 ?�못???�투 ?�스?�들 비활?�화
-        //     DisableWrongCombatSystems();
-        //     
-        //     // ?�직 ?�스?�용 ?�처 ?�성
-        //     var go = new GameObject("FixedCombatLauncher");
-        //     instance = go.AddComponent<FixedCombatLauncher>();
-        //     DontDestroyOnLoad(go);
-        // }
+        private bool isTestMode = false; // 테스트 모드 플래그
         
         static void DisableWrongCombatSystems()
         {
-            // CombatSystemBoot ?�거
+            // CombatSystemBoot 제거
             var boot = GameObject.Find("CombatSystemBoot");
             if (boot != null)
             {
                 Debug.Log("[FixedCombat] Removing CombatSystemBoot");
                 Destroy(boot);
             }
-            
-            // CompleteCombatSystem ?�거 (?�재 비활?�화??
-            // var complete = FindFirstObjectByType<CompleteCombatSystem>();
-            // if (complete != null)
-            // {
-            //     Debug.Log("[FixedCombat] Disabling CompleteCombatSystem");
-            //     complete.enabled = false;
-            // }
-            
-            // SimpleCombatUI??그�?�??�기 (?�토리에???�용?�는 경우 ?��?
         }
         
         void Start()
@@ -57,7 +34,7 @@ namespace Sproject
         
         void SetupTestCombat()
         {
-            // CardCombatUI가 ?��? ?�는지 ?�인
+            // CardCombatUI가 없는 경우 생성
             combatUI = FindFirstObjectByType<CardCombatUI>();
             if (combatUI == null)
             {
@@ -71,10 +48,11 @@ namespace Sproject
                 Debug.Log("[FixedCombat] Using existing CardCombatUI");
             }
             
-            // SlotManager 초기??            var slotManager = SlotManager.Instance;
+            // SlotManager 초기화
+            var slotManager = SlotManager.Instance;
             Debug.Log("[FixedCombat] SlotManager initialized");
             
-            // ?�스???�레?�어 ?�성
+            // 테스트 플레이어 생성
             SetupTestPlayer();
         }
         
@@ -88,7 +66,7 @@ namespace Sproject
             testPlayer.CON = 10;
             testPlayer.name = "TestPlayer";
             
-            // ?�벤?�리 초기??(null 방�?)
+            // 인벤토리 초기화(null 방지)
             testPlayer.inventory = new System.Collections.Generic.List<string>();
             
             Debug.Log("[FixedCombat] Test player created for F3 testing");
@@ -96,18 +74,19 @@ namespace Sproject
         
         void Update()
         {
-            // F3 ?�는 SimpleCombatStarter가 처리 (??로드)
-            // if (Input.GetKeyDown(KeyCode.F3))
-            // {
-            //     Debug.Log("[FixedCombat] F3 pressed - Starting TEST combat");
-            //     if (!isTestMode)
-            //     {
-            //         SetupTestCombat();
-            //         isTestMode = true;
-            //     }
-            //     StartTestCombat();
-            // }
+            // F3: 테스트 전투
+            if (Input.GetKeyDown(KeyCode.F3))
+            {
+                Debug.Log("[FixedCombat] F3 pressed - Starting TEST combat");
+                if (!isTestMode)
+                {
+                    SetupTestCombat();
+                    isTestMode = true;
+                }
+                StartTestCombat();
+            }
             
+            // F5: 테스트 전투 종료
             if (Input.GetKeyDown(KeyCode.F5))
             {
                 Debug.Log("[FixedCombat] F5 pressed - Ending TEST combat");
@@ -115,6 +94,7 @@ namespace Sproject
                     combatUI.ShowCombatPanel(false);
             }
             
+            // ESC: 디버그 정보
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 DebugCombatState();
@@ -123,10 +103,10 @@ namespace Sproject
         
         void StartTestCombat()
         {
-            // ?�른 ?�못???�스?�들 ?�시 비활?�화
+            // 잘못된 시스템들 다시 비활성화
             DisableWrongCombatSystems();
             
-            // CardCombatSystem ?�성
+            // CardCombatSystem 생성
             var systemGO = GameObject.Find("CardCombatSystem");
             if (systemGO == null)
             {
@@ -139,11 +119,13 @@ namespace Sproject
                 combatSystem = systemGO.GetComponent<CardCombatSystem>();
             }
             
-            // ?�스??초기??            combatSystem.Initialize(testPlayer, null);
+            // 시스템 초기화
+            combatSystem.Initialize(testPlayer, null);
             
-            // ?�스??몬스??            var testMonster = new Monster
+            // 테스트 몬스터
+            var testMonster = new Monster
             {
-                name = "?�스??고블�?,
+                name = "Test Goblin",
                 hp = 30,
                 currentHP = 30,
                 attack = 8,
@@ -152,12 +134,13 @@ namespace Sproject
                 gold = 50
             };
             
-            // ?�투 ?�작
+            // 전투 시작
             combatSystem.StartCombat(testMonster);
             
-            // UI 초기??            combatUI.Initialize(combatSystem);
+            // UI 초기화
+            combatUI.Initialize(combatSystem);
             
-            // 카드 ?�데?�트 강제 ?�행
+            // 카드 업데이트 강제 실행
             combatUI.UpdateCards();
             
             Debug.Log($"[FixedCombat] TEST Combat started!");
@@ -178,7 +161,7 @@ namespace Sproject
                 Debug.Log($"Turn: {combatSystem.currentTurn}");
                 Debug.Log($"Critical Slot: {combatSystem.criticalSlotIndex}");
                 
-                // ?�롯 ?�태
+                // 슬롯 상태
                 for (int i = 0; i < 3; i++)
                 {
                     var slot = combatSystem.playerSlots[i];
@@ -199,7 +182,7 @@ namespace Sproject
                 Debug.Log($"Player STR: {testPlayer.STR}");
             }
             
-            // ?�제 ?�투 ?�태 ?�인 (Game.cs?�서)
+            // 실제 전투 상태 확인 (Game.cs에서)
             var game = Game.Instance;
             if (game != null && game.cardCombatSystem != null)
             {

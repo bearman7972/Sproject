@@ -96,11 +96,11 @@ namespace Sproject
             // v137 - Remove DontDestroyOnLoad to fix Play mode issue
             // DontDestroyOnLoad(gameObject);
             
-            // v245 - Add text fixes component
-            if (!GetComponent<MainGameFixes>())
-            {
-                gameObject.AddComponent<MainGameFixes>();
-            }
+            // v245 - MainGameFixes removed (file disabled due to damage)
+            // if (!GetComponent<MainGameFixes>())
+            // {
+            //     gameObject.AddComponent<MainGameFixes>();
+            // }
             
             // v135 - Auto-fix missing components
             AutoFixComponents();
