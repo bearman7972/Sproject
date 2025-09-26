@@ -121,7 +121,6 @@
     <Compile Include="Assets\Scripts\Combat\DragLayerManager.cs" />
     <Compile Include="Assets\Scripts\Systems\TutorialSystem.cs" />
     <Compile Include="Assets\Scripts\Core\StartupFix.cs" />
-    <Compile Include="Assets\Scripts\Combat\CombatQuickFix.cs" />
     <Compile Include="Assets\Scripts\Combat\P0BugFixes.cs" />
     <Compile Include="Assets\Scripts\UI\DeckCombatUI.cs" />
     <Compile Include="Assets\Scripts\Core\DisableTestAtRuntime.cs" />

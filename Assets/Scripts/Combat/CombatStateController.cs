@@ -125,7 +125,7 @@ namespace Sproject
             // 결과 ?�널 ?�성
             CreateResultPanel(victory);
             
-            // 3�????�동?�로 보상 ?�면?�로
+            // 3초 후 자동으로 보상 화면으로
             yield return new WaitForSeconds(3f);
             
             if (resultPanel != null)
@@ -137,7 +137,7 @@ namespace Sproject
             }
             else
             {
-                // ?�배 ??바로 ?�토리로 복�?
+                // 패배 시 바로 스토리로 복귀
                 ReturnToStory();
             }
         }
@@ -155,11 +155,12 @@ namespace Sproject
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
             
-            // 반투�?배경
+            // 반투명 배경
             var bg = resultPanel.AddComponent<Image>();
             bg.color = new Color(0, 0, 0, 0.8f);
             
-            // 결과 ?�스??            var textObj = new GameObject("ResultText");
+            // 결과 텍스트
+            var textObj = new GameObject("ResultText");
             textObj.transform.SetParent(resultPanel.transform, false);
             
             var text = textObj.AddComponent<Text>();
@@ -175,7 +176,7 @@ namespace Sproject
             textRect.offsetMin = Vector2.zero;
             textRect.offsetMax = Vector2.zero;
             
-            // ?�계 ?�시
+            // 통계 표시
             if (combatSystem != null)
             {
                 var statsObj = new GameObject("Stats");
@@ -221,10 +222,10 @@ namespace Sproject
             {
                 var monster = combatSystem.currentMonster;
                 
-                // ?�?��?
+                // 타이틀
                 CreateRewardText(rewardPanel, "REWARDS", 32, new Vector2(0, 0.7f), new Vector2(1, 0.9f), Color.yellow);
                 
-                // 보상 목록 (줄바�??�함)
+                // 보상 목록 (줄바꿈 포함)
                 string rewardText = $"Experience: +{monster.exp}\n\n" +
                                    $"Gold: +{monster.gold}\n\n" +
                                    $"Items: Coming soon...";
@@ -279,14 +280,15 @@ namespace Sproject
             
             CurrentPhase = CombatPhase.None;
             
-            // Game.cs??OnCombatComplete ?�출
+            // Game.cs의 OnCombatComplete 호출
             var game = FindFirstObjectByType<Game>();
             if (game != null)
             {
                 game.OnCombatComplete();
             }
             
-            // ?�투 UI ?�기�?            if (combatUI != null)
+            // 전투 UI 숨기기
+            if (combatUI != null)
             {
                 combatUI.ShowCombatPanel(false);
             }
@@ -307,7 +309,8 @@ namespace Sproject
             return canvas;
         }
         
-        // P0-05 ?�정: �??�레???�효??검�?        void Update()
+        // P0-05 수정: 배틀 버튼 유효성 검증
+        void Update()
         {
             if (CurrentPhase == CombatPhase.Placement && combatUI != null)
             {
