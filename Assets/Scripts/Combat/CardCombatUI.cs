@@ -1058,7 +1058,7 @@ namespace Sproject
         {
             AddBattleLog($"=== Turn {combatSystem.currentTurn + 1} Battle ===");
             
-            // v259 - P0-03 Fix: Lock during resolution
+            // P0-02 Fix: Complete lock during resolution
             var stateController = FindFirstObjectByType<CombatStateController>();
             if (stateController == null)
             {
@@ -1066,7 +1066,23 @@ namespace Sproject
             }
             stateController.StartResolving();
             
-            // Disable buttons during battle
+            // Lock SlotManager
+            if (SlotManager.Instance != null)
+            {
+                SlotManager.Instance.SetLocked(true);
+            }
+            
+            // Disable all card interactions
+            foreach (var view in playerHandViews)
+            {
+                if (view != null && view.canvasGroup != null)
+                {
+                    view.canvasGroup.interactable = false;
+                    view.canvasGroup.blocksRaycasts = false;
+                }
+            }
+            
+            // Disable all buttons during battle
             endTurnButton.interactable = false;
             resetButton.interactable = false;
             escapeButton.interactable = false;
@@ -1137,13 +1153,25 @@ namespace Sproject
                 AddBattleLog($"Turn {combatSystem.currentTurn + 1} ready");
             }
             
-            // v259 - P0-04 Fix: Show result screen
+            // P0-03 Fix: Proper combat end handling
             if (combatEnded)
             {
-                // CombatStateController handles result screen
+                // Keep locked state during result screen
+                Debug.Log("[CardCombatUI] Combat ended, showing result screen");
+                
+                // CombatStateController handles result screen and reward
                 if (stateController != null)
                 {
                     bool victory = combatSystem.currentMonster.currentHP <= 0;
+                    
+                    // Apply rewards immediately if victory
+                    if (victory && combatSystem.currentMonster != null)
+                    {
+                        combatSystem.player.exp += combatSystem.currentMonster.exp;
+                        combatSystem.player.gold += combatSystem.currentMonster.gold;
+                        Debug.Log($"[CardCombatUI] Rewards: +{combatSystem.currentMonster.exp} EXP, +{combatSystem.currentMonster.gold} Gold");
+                    }
+                    
                     stateController.ShowResult(victory);
                 }
                 
@@ -1153,15 +1181,37 @@ namespace Sproject
                 if (buttonText != null)
                 {
                     buttonText.text = "COMBAT ENDED";
+                    buttonText.color = new Color(0.5f, 0.5f, 0.5f);
                 }
+                
+                // Keep everything locked - result screen will handle return to story
             }
             else
             {
-                // Combat continues - unlock
+                // Combat continues - unlock for next turn
+                yield return new WaitForSeconds(0.5f);
+                
+                // Unlock SlotManager
+                if (SlotManager.Instance != null)
+                {
+                    SlotManager.Instance.SetLocked(false);
+                }
+                
+                // Re-enable card interactions
+                foreach (var view in playerHandViews)
+                {
+                    if (view != null && view.canvasGroup != null && !view.IsInSlot)
+                    {
+                        view.canvasGroup.interactable = true;
+                        view.canvasGroup.blocksRaycasts = true;
+                    }
+                }
+                
                 stateController.StartCombat();
                 resetButton.interactable = true;
                 escapeButton.interactable = true;
-                // Reset
+                
+                // Reset for next turn
                 OnResetClick();
             }
         }

@@ -80,7 +80,30 @@ namespace Sproject
         
         public void OnBeginDrag(PointerEventData eventData)
         {
-            if (isInSlot || IsDragging) return;
+            // P0-01 Fix: Check if locked first
+            if (SlotManager.Instance != null && SlotManager.Instance.IsLocked())
+            {
+                Debug.LogWarning("[CardView] Cannot drag - combat is resolving!");
+                return;
+            }
+            
+            if (IsDragging) return;
+            
+            // P0-01 Fix: Allow dragging from slot
+            if (isInSlot)
+            {
+                // Remove from current slot
+                if (cardInstance.currentSlotIndex >= 0)
+                {
+                    var currentSlot = combatSystem?.playerSlots[cardInstance.currentSlotIndex];
+                    if (currentSlot != null)
+                    {
+                        currentSlot.placedCard = null;
+                        currentSlot.UpdateVisual();
+                    }
+                }
+                isInSlot = false;
+            }
             
             IsDragging = true;
             
@@ -100,7 +123,7 @@ namespace Sproject
             canvasGroup.blocksRaycasts = false;
             canvasGroup.alpha = 0.8f;
             
-            Debug.Log($"[DRAG-BEGIN] blocks=false, parent={transform.parent.name}");
+            Debug.Log($"[DRAG-BEGIN] Card {cardInstance.cardData.cardName} from slot {cardInstance.currentSlotIndex}");
         }
         
         public void OnDrag(PointerEventData eventData)
@@ -117,6 +140,14 @@ namespace Sproject
             
             IsDragging = false;
             canvasGroup.alpha = 1f;
+            
+            // P0-01 Fix: Check if locked
+            if (SlotManager.Instance != null && SlotManager.Instance.IsLocked())
+            {
+                ReturnToHand();
+                canvasGroup.blocksRaycasts = true;
+                return;
+            }
             
             // D) 단일 Raycast 판정
             var results = new System.Collections.Generic.List<RaycastResult>();
@@ -135,19 +166,36 @@ namespace Sproject
             
             bool placed = false;
             
-            // 슬롯 찾았으면 배치 시도
-            if (targetSlot != null && targetSlot.placedCard == null)
+            // P0-01 Fix: Handle slot with existing card (swap)
+            if (targetSlot != null)
             {
-                if (SlotManager.Instance != null)
+                if (targetSlot.placedCard != null)
                 {
-                    placed = SlotManager.Instance.TryPlaceCard(cardInstance, targetSlot);
+                    // Swap cards
+                    CardInstance oldCard = null;
+                    if (SlotManager.Instance != null)
+                    {
+                        placed = SlotManager.Instance.TrySwapCard(cardInstance, targetSlot, out oldCard);
+                        if (placed && oldCard != null)
+                        {
+                            // Old card returns to hand
+                            Debug.Log($"[CardView] Swapped {oldCard.cardData.cardName} with {cardInstance.cardData.cardName}");
+                        }
+                    }
                 }
                 else
                 {
-                    // SlotManager 없으면 직접 배치
-                    targetSlot.placedCard = cardInstance;
-                    cardInstance.currentSlotIndex = targetSlot.slotIndex;
-                    placed = true;
+                    // Empty slot - normal placement
+                    if (SlotManager.Instance != null)
+                    {
+                        placed = SlotManager.Instance.TryPlaceCard(cardInstance, targetSlot);
+                    }
+                    else
+                    {
+                        targetSlot.placedCard = cardInstance;
+                        cardInstance.currentSlotIndex = targetSlot.slotIndex;
+                        placed = true;
+                    }
                 }
                 
                 if (placed)
@@ -174,7 +222,7 @@ namespace Sproject
             // C) DragLayer 비우기 확인
             if (dragCanvas != null)
             {
-                Debug.Log($"[DRAG-END] blocks=true, placed={placed}, dragChildren={dragCanvas.childCount}");
+                Debug.Log($"[DRAG-END] {cardInstance.cardData.cardName} placed={placed}, slot={cardInstance.currentSlotIndex}");
             }
         }
         
@@ -204,6 +252,21 @@ namespace Sproject
         public void OnPointerClick(PointerEventData eventData)
         {
             if (IsDragging) return;
+            
+            // P0-01 Fix: Check if locked
+            if (SlotManager.Instance != null && SlotManager.Instance.IsLocked())
+            {
+                Debug.LogWarning("[CardView] Cannot click - combat is resolving!");
+                return;
+            }
+            
+            // 우클릭 처리 (슬롯에서 회수)
+            if (eventData.button == PointerEventData.InputButton.Right && isInSlot)
+            {
+                Debug.Log($"[CardView] Right-click removing card from slot");
+                combatUI?.RequestReturnCard(cardInstance);
+                return;
+            }
             
             // 슬롯에 있는 카드 클릭 시 손패로 복귀
             if (isInSlot && combatUI != null)

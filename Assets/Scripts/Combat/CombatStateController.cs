@@ -1,4 +1,4 @@
-// Version: v259 - P0 치명 버그 수정 (전투 상태 관리 강화)
+// Version: v260 - P0 Critical Bug Fixes Complete
 using UnityEngine;
 using UnityEngine.UI;
 using System.Collections;
@@ -6,7 +6,7 @@ using System.Collections;
 namespace Sproject
 {
     /// <summary>
-    /// 전투 상태 관리자 - P0-03, P0-04 문제 해결
+    /// 전투 상태 관리자 - P0 문제 완전 해결
     /// </summary>
     public class CombatStateController : MonoBehaviour
     {
@@ -53,11 +53,11 @@ namespace Sproject
             CurrentPhase = CombatPhase.Result;
             Debug.Log($"[CombatState] Phase: RESULT - Victory: {victory}");
             
-            // P0-04 수정: 결과 화면 표시
+            // P0-03 Fix: Show result screen flow
             StartCoroutine(ShowResultScreen(victory));
         }
         
-        // P0-03 수정: 상호작용 잠금/해제
+        // P0-02 Fix: Complete interaction locking
         void LockInteraction()
         {
             // SlotManager 잠금
@@ -118,7 +118,7 @@ namespace Sproject
             Debug.Log("[CombatState] Interaction UNLOCKED");
         }
         
-        // P0-04 수정: 전투 결과 화면
+        // P0-03 Fix: Complete result screen flow
         IEnumerator ShowResultScreen(bool victory)
         {
             yield return new WaitForSeconds(0.5f);
@@ -126,7 +126,7 @@ namespace Sproject
             // 결과 패널 생성
             CreateResultPanel(victory);
             
-            // 3초 후 자동으로 보상 화면으로
+            // Show result for 3 seconds
             yield return new WaitForSeconds(3f);
             
             if (resultPanel != null)
@@ -134,11 +134,13 @@ namespace Sproject
             
             if (victory)
             {
+                // Show reward screen
                 ShowRewardScreen();
             }
             else
             {
-                // 패배 시 바로 스토리로 복귀
+                // Defeat - wait a bit then return
+                yield return new WaitForSeconds(1f);
                 ReturnToStory();
             }
         }
@@ -203,6 +205,7 @@ namespace Sproject
         void ShowRewardScreen()
         {
             CurrentPhase = CombatPhase.Reward;
+            Debug.Log("[CombatState] Showing reward screen");
             
             var canvas = GetCanvas();
             
@@ -248,8 +251,11 @@ namespace Sproject
                 
                 var button = buttonObj.AddComponent<Button>();
                 button.onClick.AddListener(() => {
-                    Destroy(rewardPanel);
-                    ReturnToStory();
+                    Debug.Log("[CombatState] Continue button clicked");
+                    if (rewardPanel != null)
+                        Destroy(rewardPanel);
+                    // P0-03 Fix: Small delay before returning
+                    StartCoroutine(DelayedReturnToStory());
                 });
                 
                 CreateRewardText(buttonObj, "Continue", 18, Vector2.zero, Vector2.one, Color.white);
@@ -281,6 +287,13 @@ namespace Sproject
             
             CurrentPhase = CombatPhase.None;
             
+            // P0-03 Fix: Unlock everything before returning
+            UnlockInteraction();
+            if (SlotManager.Instance != null)
+            {
+                SlotManager.Instance.SetLocked(false);
+            }
+            
             // Game.cs의 OnCombatComplete 호출
             var game = FindFirstObjectByType<Game>();
             if (game != null)
@@ -293,6 +306,20 @@ namespace Sproject
             {
                 combatUI.ShowCombatPanel(false);
             }
+            
+            // P0-03 Fix: Update HUD immediately
+            var hudPanel = GameObject.Find("HUDPanel");
+            if (hudPanel != null)
+            {
+                hudPanel.SetActive(true);
+            }
+        }
+        
+        // P0-03 Fix: Delayed return for smoother transition
+        IEnumerator DelayedReturnToStory()
+        {
+            yield return new WaitForSeconds(0.3f);
+            ReturnToStory();
         }
         
         GameObject GetCanvas()
