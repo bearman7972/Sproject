@@ -30,11 +30,13 @@ Priority: Combat Visual Integration
 • git_helper.ps1 사용
 • Backup: "Before CardHouse integration to combat system"
 ---
-=== END v267 @ 2025-01-28 15:15 ===
-Result: OK
-PlayTest: Unity 테스트 필요
+=== END v267 @ 2025-01-28 15:20 ===
+Result: SUCCESS
+PlayTest: Ready - No compile errors
 Changed:
 - UPDATED: Assets/Scripts/Combat/CardCombatUI.cs (ApplyCardHouseSprite added)
+- Git Backup: "Before CardHouse integration to combat system"
+- Git Commit: "CardHouse assets integrated into combat system v267"
 ===
 
 === START v266 @ 2025-01-28 14:30 ===
