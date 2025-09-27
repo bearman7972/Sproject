@@ -110,8 +110,8 @@ namespace Sproject
             return defaultValue;
         }
         
-        // v259 - P0-01 Fix: Callback when card returned to hand
-        void OnCardReturnedToHand(CardInstance card)
+        // P0-01 Fix: Callback when card returned to hand
+        public void OnCardReturnedToHand(CardInstance card)
         {
             if (card == null) return;
             
@@ -513,6 +513,96 @@ namespace Sproject
             return fillRect;
         }
         
+        // === CardHouse Asset Integration ===
+        bool ApplyCardHouseSprite(Image cardImage, CombatCardType cardType)
+        {
+            Sprite sprite = null;
+            
+            #if UNITY_EDITOR
+            // Direct asset loading in editor
+            string assetPath = GetCardAssetPath(cardType);
+            sprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+            #else
+            // Runtime: Try Resources.Load (requires assets copied to Resources)
+            string resourcePath = GetCardResourcePath(cardType);
+            sprite = Resources.Load<Sprite>(resourcePath);
+            #endif
+            
+            if (sprite != null)
+            {
+                cardImage.sprite = sprite;
+                cardImage.color = Color.white;
+                cardImage.type = Image.Type.Simple;
+                cardImage.preserveAspect = true;
+                Debug.Log($"[CardCombatUI] Applied CardHouse sprite: {sprite.name}");
+                return true;
+            }
+            
+            return false;
+        }
+        
+        string GetCardAssetPath(CombatCardType cardType)
+        {
+            // Map card types to CardHouse playing card suits
+            string suit = "";
+            switch (cardType)
+            {
+                case CombatCardType.Attack:
+                    suit = "S"; // Spades (black)
+                    break;
+                case CombatCardType.Defense:
+                    suit = "D"; // Diamonds (red)
+                    break;
+                case CombatCardType.Evade:
+                    suit = "C"; // Clubs (black)
+                    break;
+                case CombatCardType.Special:
+                    suit = "H"; // Hearts (red)
+                    break;
+                default:
+                    suit = "S";
+                    break;
+            }
+            
+            // Random card number (1-13)
+            int number = UnityEngine.Random.Range(1, 14);
+            string fileName = $"{suit}{number:D2}.png";
+            
+            // CardHouse path
+            return $"Assets/Download/CardHouse/CardHouseCore/Art/GreyWyvernCardSet/{fileName}";
+        }
+        
+        string GetCardResourcePath(CombatCardType cardType)
+        {
+            // Map card types to CardHouse playing card suits
+            string suit = "";
+            switch (cardType)
+            {
+                case CombatCardType.Attack:
+                    suit = "S"; // Spades
+                    break;
+                case CombatCardType.Defense:
+                    suit = "D"; // Diamonds
+                    break;
+                case CombatCardType.Evade:
+                    suit = "C"; // Clubs
+                    break;
+                case CombatCardType.Special:
+                    suit = "H"; // Hearts
+                    break;
+                default:
+                    suit = "S";
+                    break;
+            }
+            
+            // Random card number (1-13)
+            int number = UnityEngine.Random.Range(1, 14);
+            string fileName = $"{suit}{number:D2}";
+            
+            // Resources path (without extension)
+            return $"Images/Cards/{fileName}";
+        }
+        
         void SetupSlots()
         {
             if (combatSystem == null) return;
@@ -699,7 +789,14 @@ namespace Sproject
             var view = cardObj.AddComponent<CardView>();
             
             var bg = cardObj.AddComponent<Image>();
-            bg.color = card.cardData.GetCardColor();
+            
+            // Try to apply CardHouse sprite
+            bool spriteApplied = ApplyCardHouseSprite(bg, card.cardData.cardType);
+            if (!spriteApplied)
+            {
+                // Fallback to color
+                bg.color = card.cardData.GetCardColor();
+            }
             bg.raycastTarget = true;
             
             // Create card UI elements
@@ -1095,6 +1192,13 @@ namespace Sproject
         {
             Debug.Log("[CardCombat] Reset clicked");
             
+            // P0-02 Fix: Check if locked
+            if (SlotManager.Instance != null && SlotManager.Instance.IsLocked())
+            {
+                Debug.LogWarning("[CardCombat] Cannot reset - combat is resolving!");
+                return;
+            }
+            
             isProcessingAction = false;
             
             // Return all cards
@@ -1325,7 +1429,11 @@ namespace Sproject
                     }
                     
                     // Update card info
-                    view.cardBackground.color = view.cardInstance.cardData.GetCardColor();
+                    bool spriteApplied = ApplyCardHouseSprite(view.cardBackground, view.cardInstance.cardData.cardType);
+                    if (!spriteApplied)
+                    {
+                        view.cardBackground.color = view.cardInstance.cardData.GetCardColor();
+                    }
                     view.cardNameText.text = view.cardInstance.cardData.cardName;
                     view.cardTypeIcon.text = view.cardInstance.cardData.GetCardIcon();
                     

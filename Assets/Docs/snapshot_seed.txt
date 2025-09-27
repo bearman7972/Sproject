@@ -1,21 +1,414 @@
-=== START v259 @ 2025-01-28 17:30 ===
-Scope: 전투 시스템 P0 치명 버그 수정 (5개)
+===
+
+=== START v267 @ 2025-01-28 15:10 ===
+Scope: CardHouse 에셋을 실제 전투 시스템에 적용
 GDD: v2025-01-28 Rev.3 checked
-Files: CardCombatUI.cs, CardSlot.cs, SlotManager.cs, CardView.cs
-Priority: P0 (진행 막는 치명 이슈)
+Files:
+- UPDATED: CardCombatUI.cs (ApplyCardHouseSprite 추가)
+Priority: Combat Visual Integration
 ---
-P0-01: 카드 소실 - 슬롯 교체/회수 시 카드 사라짐
-P0-02: 유령 슬롯 - 슬롯 점유 상태 불일치
-P0-03: 해결 중 조작 - 전투 해결 중에도 카드 이동 가능
-P0-04: 결과 화면 없음 - F5 키 강요
-P0-05: BATTLE 검증 누락 - 유효하지 않은 상태에서도 전투 진행
+=== 전투 시스템 CardHouse 통합 ===
+
+[현재 전투 시스템]
+• CardCombatUI.cs가 활성 전투 UI
+• CreateCard 함수에서 카드 생성
+• 기존: bg.color로 색상만 적용
+
+[수정 내용]
+• ApplyCardHouseSprite 메서드 추가
+• GetCardAssetPath로 카드 경로 생성
+• Unity Editor에서 AssetDatabase.LoadAssetAtPath 사용
+• 플레이어 카드와 몬스터 카드 모두 적용
+
+[카드 타입 매핑]
+• Attack = Spades (S01~S13) - 검은 스페이드
+• Defense = Diamonds (D01~D13) - 빨간 다이아몬드
+• Evade = Clubs (C01~C13) - 검은 클럽
+• Special = Hearts (H01~H13) - 빨간 하트
+
+[Git 백업]
+• git_helper.ps1 사용
+• Backup: "Before CardHouse integration to combat system"
 ---
-=== END v259 @ 2025-01-28 18:00 ===
+=== END v267 @ 2025-01-28 15:15 ===
 Result: OK
-PlayTest: Manual test required
+PlayTest: Unity 테스트 필요
 Changed:
-- SlotManager.cs: 카드 교체/회수 로직, 잠금 상태, 유효성 검증
-- CombatStateController.cs: 전투 단계 관리, 결과/보상 화면
-- Game.cs: F키 개발자 키 제거
-- CardCombatUI.cs: 카드 회수 콜백 처리 (불완전)
+- UPDATED: Assets/Scripts/Combat/CardCombatUI.cs (ApplyCardHouseSprite added)
+===
+
+=== START v266 @ 2025-01-28 14:30 ===
+Scope: CardHouse 에셋 실제 적용
+GDD: v2025-01-28 Rev.3 checked
+Files:
+- UPDATED: CardResourceLoader.cs (Direct asset loading)
+- UPDATED: CardVisualManager.cs (AssetDatabase 사용)
+- UPDATED: CardVisualIntegration.cs (Manager 연결)
+Priority: Card Asset Integration
+---
+=== CardHouse 에셋 통합 ===
+
+[경로 확인]
+• 카드: Assets/Download/CardHouse/CardHouseCore/Art/GreyWyvernCardSet/
+• 몬스터: Assets/Download/CardHouse/CardHouseCore/Art/Enemies/
+• 아이콘: Assets/Download/CardHouse/CardHouseCore/Art/famfamfam_mini_icons/
+
+[로드 방식]
+• Unity Editor: AssetDatabase.LoadAssetAtPath 사용
+• 빌드: Resources.Load 폴백
+• 캐싱: Dictionary로 로드된 스프라이트 저장
+
+[카드 매핑]
+• 공격(Attack) = Spades (S01~S13)
+• 방어(Defense) = Diamonds (D01~D13)
+• 회피(Evade) = Clubs (C01~C13)
+• 특수(Special) = Hearts (H01~H13)
+
+[테스트 방법]
+1. Unity 재컴파일
+2. Play 모드
+3. F3키로 카드 비주얼 테스트
+4. 실제 카드 이미지 확인
+---
+=== END v266 @ 2025-01-28 14:35 ===
+Result: OK
+PlayTest: Unity 테스트 필요
+Changed:
+- UPDATED: Assets/Scripts/Combat/CardResourceLoader.cs
+- UPDATED: Assets/Scripts/Combat/CardVisualManager.cs
+- UPDATED: Assets/Scripts/UI/Combat/CardVisualIntegration.cs
+===
+
+=== START v265-HOTFIX @ 2025-01-28 14:00 ===
+Scope: CreateCardVisual/CreateMonsterVisual 메서드 호출 수정
+GDD: v2025-01-28 Rev.3 checked  
+Files:
+- FIXED: CardVisualTester.cs (메서드 파라미터 순서 수정)
+Priority: Compile Error Fix
+---
+=== 컴파일 에러 수정 ===
+
+[문제]
+• CardVisualTester.cs(143): CreateCardVisual 메서드 파라미터 순서 오류
+• CardVisualTester.cs(196): CreateMonsterVisual 메서드 파라미터 순서 오류
+
+[원인]
+• CreateCardVisual(cardData, parent) - 2개 파라미터
+• 잘못된 호출: CreateCardVisual(parent, cardData, position) - 3개
+
+[해결]
+• 올바른 호출 순서로 변경
+• 위치는 별도로 RectTransform.anchoredPosition 설정
+• if 블록 범위 정리
+---
+=== END v265-HOTFIX @ 2025-01-28 14:01 ===
+Result: OK
+PlayTest: Unity 컴파일 확인 필요
+Changed:
+- FIXED: Assets/Scripts/Combat/CardVisualTester.cs
+===
+
+=== START v265 @ 2025-01-28 13:20 ===  
+Scope: 카드 비주얼 테스터 생성 및 리소스 적용
+GDD: v2025-01-28 Rev.3 checked
+Files: 
+- NEW: CardVisualTester.cs (F3로 카드 비주얼 테스트)
+- Resources/Images/Cards/ 폴더 구조 생성
+- Resources/Images/Enemies/ 폴더 구조 생성
+Priority: Card Visual Test Implementation
+---
+=== 카드 비주얼 테스트 시스템 구현 ===
+
+[CardVisualTester.cs 기능]
+• F3: 카드 비주얼 테스트 UI 표시/숨기기
+• F4: 카드 타입 변경 테스트
+• 카드 4종 표시 (공격/방어/회피/특수)
+• 몬스터 비주얼 표시 (슬라임)
+• 호버 효과 (1.2배 확대, 위로 30px)
+
+[리소스 폴더 구조]
+```
+Assets/Resources/Images/
+├── Cards/       # 카드 이미지 (back1.png 등)
+├── Enemies/     # 몬스터 스프라이트
+└── Icons/       # UI 아이콘
+```
+
+[테스트 방법]
+1. Unity에서 GameRoot에 CardVisualTester 컴포넌트 추가
+2. 플레이 모드 진입
+3. F3키로 카드 비주얼 테스트 UI 표시
+4. 마우스 호버로 카드 확대 효과 확인
+5. F4키로 카드 타입 변경 테스트
+
+[다음 단계]
+1. CardHouse 에셋 이미지 Resources로 복사
+2. CardResourceLoader의 CopyAssetsToResources() 실행
+3. 실제 전투 시스템과 연동
+4. 드래그앤드롭 개선
+---
+=== END v265 @ 2025-01-28 13:25 ===
+Result: OK
+PlayTest: Ready for F3 test
+Changed:
+- NEW: Assets/Scripts/Combat/CardVisualTester.cs
+- CREATED: Resources/Images/Cards/
+- CREATED: Resources/Images/Enemies/
+- UPDATED: Assets/Docs/snapshot_seed.txt
+===
+
+=== START v264-FIX @ 2025-01-28 13:05 ===  
+Scope: 컴파일 에러 수정
+GDD: v2025-01-28 Rev.3 checked
+Files: 
+- FIXED: CardAnimator → CardAnimationController (이름 충돌 해결)
+- FIXED: CardGroupManager.cs (CardAnimationController 사용)
+- FIXED: CombatPhaseManager.cs (ValidateAllSlots → AreAllPlayerSlotsFilled)
+- FIXED: CardVisualIntegration.cs (EventSystems using 추가)
+- NEW: CardView.cs (누락된 클래스 생성)
+Priority: Compile Error Fix
+---
+=== 컴파일 에러 해결 내역 ===
+
+[1. CardAnimator 중복 정의 문제]
+• 문제: CardAnimator 클래스가 static으로 다른 곳에 정의됨
+• 해결: CardAnimator.cs.backup으로 백업, CardAnimationController.cs로 이름 변경
+• 영향: 모든 참조를 CardAnimationController로 변경
+
+[2. CardGroupManager.cs 수정]
+• 모든 GetComponent<CardAnimator>() → GetComponent<CardAnimationController>()
+• 총 5곳 수정 (Layout 메서드들)
+
+[3. CombatPhaseManager.cs 수정]
+• ValidateAllSlots() 메서드가 없음
+• AreAllPlayerSlotsFilled() 사용으로 변경
+
+[4. CardVisualIntegration.cs 수정]
+• EventTrigger 관련 using 누락
+• using UnityEngine.EventSystems; 추가
+
+[5. CardView.cs 생성]
+• CardGroupManager에서 사용하는 CardView 클래스 누락
+• 새로 생성: 카드 UI 뷰 컴포넌트
+• 기능: 카드 데이터 표시, 드래그/호버 상태 관리
+
+=== 파일 구조 정리 ===
+```
+Assets/Scripts/Combat/
+├── CardAnimationController.cs (이름 변경)
+├── CardGroupManager.cs (수정됨)
+├── CardView.cs (NEW)
+├── CombatPhaseManager.cs (수정됨)
+├── CardVisualManager.cs
+├── CardResourceLoader.cs
+└── CardAnimator.cs.backup (백업)
+
+Assets/Scripts/UI/Combat/
+├── CardVisualIntegration.cs (수정됨)
+└── CombatIntro.cs
+```
+
+=== 다음 단계 ===
+1. Unity에서 컴파일 에러 확인
+2. .meta 파일 정리 필요시 실행
+3. F3키로 전투 테스트
+---
+=== END v264-FIX @ 2025-01-28 13:10 ===
+Result: OK
+PlayTest: Unity 컴파일 필요
+Changed:
+- RENAMED: CardAnimator.cs → CardAnimationController.cs
+- MODIFIED: CardGroupManager.cs
+- MODIFIED: CombatPhaseManager.cs  
+- MODIFIED: CardVisualIntegration.cs
+- NEW: CardView.cs
+===
+
+=== START v264 @ 2025-01-28 12:56 ===  
+Scope: CardHouse 카드 에셋을 전투 시스템에 적용
+GDD: v2025-01-28 Rev.3 checked
+Files: 
+- Assets/Scripts/Combat/CardVisualManager.cs (NEW)
+- Assets/Scripts/Combat/CardResourceLoader.cs (NEW)
+- Assets/Scripts/UI/Combat/CardVisualIntegration.cs (NEW)
+Priority: Card Visual Integration
+---
+=== 카드 에셋 통합 완료 ===
+
+[새로 생성된 파일들]
+1. **CardVisualManager.cs** - 카드 비주얼 관리자
+   - CardHouse 에셋의 이미지 리소스 로드 및 캐싱
+   - 카드 타입별 비주얼 매핑 (Attack=Spades, Defense=Diamonds 등)
+   - 카드 뒷면 12종, 플레잉카드 52장 관리
+   - 몬스터 스프라이트 70+ 종 관리
+   - 카드 뒤집기 애니메이션 지원
+   - 폴백 시스템 (에셋 로드 실패시 색상 기반)
+
+2. **CardResourceLoader.cs** - 리소스 로더
+   - Download/CardHouse 폴더의 리소스를 Unity에서 사용 가능하게 매핑
+   - 리소스 타입별 분류 (Card/Monster/Icon/Particle)
+   - Resources 폴더로 복사 기능 (Editor 전용)
+   - 리소스 검증 및 폴백 처리
+   - 몬스터 이름 한글→영문 매핑
+
+3. **CardVisualIntegration.cs** - 통합 컴포넌트
+   - 실제 전투 UI에 카드 비주얼 적용
+   - 카드 GameObject 생성 및 설정
+   - 카드 정보 오버레이 (이름, 설명, 수치)
+   - 호버 효과 (크기 1.15배, 위로 20px)
+   - 카드 애니메이션 (이동, 드로우, 뒤집기)
+   - 몬스터 비주얼 생성 (스프라이트, HP바, 이름)
+
+[카드 에셋 활용 구조]
+```
+Download/CardHouse/
+├── GreyWyvernCardSet/ (카드 이미지)
+│   ├── C01~C13.png (Clubs → 회피)
+│   ├── D01~D13.png (Diamonds → 방어)
+│   ├── H01~H13.png (Hearts → 특수)
+│   ├── S01~S13.png (Spades → 공격)
+│   ├── back2~backd.png (카드 뒷면)
+│   └── joker1~2.png (조커)
+├── Enemies/ (몬스터 스프라이트)
+│   ├── slime_a/b/c/blue.png
+│   ├── ghost, dragon, orc.png
+│   └── ptcl_*.png (파티클 효과)
+└── famfamfam_mini_icons/ (UI 아이콘)
+    └── 200+ 미니 아이콘
+```
+
+[통합 방법]
+1. Unity에서 CardHouse 에셋 Import
+2. CardResourceLoader의 CopyAssetsToResources() 실행
+3. 전투 UI에 CardVisualIntegration 컴포넌트 추가
+4. CreateCardVisual()로 카드 생성시 자동 비주얼 적용
+
+[주요 기능]
+- **자동 비주얼 매핑**: 카드 타입에 맞는 이미지 자동 선택
+- **폴백 시스템**: 에셋 없어도 색상으로 구분 가능
+- **애니메이션**: 호버, 뒤집기, 이동, 드로우 효과
+- **몬스터 비주얼**: 70+ 몬스터 스프라이트 지원
+- **UI 아이콘**: 200+ 아이콘으로 버튼/상태 표시
+
+[다음 단계]
+1. Unity에서 프리팹 생성 및 씬 연결
+2. 기존 전투 시스템과 연동 테스트
+3. 카드 드래그앤드롭 개선
+4. 전투 이펙트 추가 (파티클 활용)
+---
+=== END v264 @ 2025-01-28 13:10 ===
+Result: OK
+PlayTest: Unity Import 필요
+Changed:
+- NEW: Assets/Scripts/Combat/CardVisualManager.cs
+- NEW: Assets/Scripts/Combat/CardResourceLoader.cs  
+- NEW: Assets/Scripts/UI/Combat/CardVisualIntegration.cs
+- UPDATED: Assets/Docs/snapshot_seed.txt
+===
+
+=== START v263 @ 2025-01-28 22:00 ===
+Scope: Download 폴더 CardHouse 에셋 분석 완료
+GDD: v2025-01-28 Rev.3 checked
+Files: Assets/Download/CardHouse/* (분석만)
+Priority: Resource Analysis Only
+---
+=== CardHouse 에셋 분석 결과 ===
+
+[구조 개요]
+• 스크립트 없음 - 이미지 리소스 전용 에셋
+• Art 폴더에 7개 카테고리 리소스
+• 총 500+ 이미지 파일 (.png, .gif, .jpg)
+
+[리소스 카테고리]
+
+1. Animals/ (동물 아이콘)
+   - 30종 동물 스프라이트
+   - bear, buffalo, elephant, monkey 등
+   - 카드 일러스트로 활용 가능
+
+2. Enemies/ (몬스터 스프라이트)
+   - 70+ 몬스터 이미지
+   - slime 시리즈 (a/b/c/blue)
+   - ghost, dragon, orc, necro, ninja
+   - 보스급: kingshroom, dragon, golem
+   - 파티클: ptcl_flame, ptcl_spark, ptcl_heart 등
+
+3. famfamfam_mini_icons/ (UI 아이콘)
+   - 200+ 미니 아이콘 (.gif)
+   - action_*, icon_*, page_* 시리즈
+   - 버튼, 상태표시, 파일타입 등
+   - UI 요소로 즉시 활용 가능
+
+4. FarmingCrops16x16/ (농장)
+   - Crop_Spritesheet.png
+   - 16x16 픽셀 농장 스프라이트시트
+   - 나중에 팜 시스템 추가시 활용
+
+5. GreyWyvernCardSet/ (카드 이미지)
+   - 카드 뒷면: back1~9, backa~d (12종)
+   - 플레잉카드: C/D/H/S 01~13 (52장)
+   - 조커: joker1, joker2
+   - CCG 프레임: ccg_frame.png, ccg_frame_background.png
+   - 카드 게임에 완벽한 세트
+
+6. Resource_Icons/ (아이템 아이콘)
+   - Gems/: 4타입 x 6색상 = 24종 젬
+   - Heart/: 체력 아이콘
+   - ShortSword/: 무기 아이콘
+   - 인벤토리/상점 시스템용
+
+7. Spell_Icons/ (스킬 아이콘)
+   - fire bolt (3레벨)
+   - ice shards
+   - lightning, electricity
+   - nature (thorns)
+   - revive 시리즈
+   - 스킬 시스템용 아이콘
+
+[kenney_pixel-platformer-farm-expansion/]
+   - 타일맵: tilemap.png, tilemap_packed.png
+   - 개별 타일: tile_0000~0111.png (112개)
+   - 플랫포머 게임용 (현재 불필요)
+
+=== 활용 가능성 평가 ===
+
+즉시 활용 가능:
+• 몬스터 스프라이트 → 전투 시스템
+• 카드 이미지 → 카드 비주얼
+• UI 아이콘 → 버튼/상태 표시
+• 파티클 이미지 → 전투 이펙트
+
+나중에 활용:
+• 동물 아이콘 → 펫 시스템?
+• 농장 스프라이트 → 팜 컨텐츠?
+• 타일맵 → 던전 탐험?
+
+=== 통합 계획 ===
+
+1단계: 핵심 리소스만 복사
+- Enemies/ → 몬스터 이미지
+- GreyWyvernCardSet/ → 카드 비주얼  
+- famfamfam_mini_icons/ → UI 아이콘
+- Resource_Icons/Gems/ → 재화 아이콘
+
+2단계: Unity Import 설정
+- Sprite Mode: Single
+- Pixels Per Unit: 100
+- Filter Mode: Point (픽셀아트)
+
+3단계: 기존 시스템 연결
+- MonsterView.cs에 스프라이트 할당
+- CardView.cs에 카드 이미지 적용
+- UI 버튼에 아이콘 적용
+
+=== 주의사항 ===
+• 라이선스 파일 확인 (_License.txt)
+• .meta 파일 유지 (Unity 인식)
+• 원본 위치 유지 (Download 폴더)
+• 필요한 것만 Resources로 복사
+---
+=== END v263 @ 2025-01-28 22:15 ===
+Result: Analysis Complete
+PlayTest: N/A
+Changed: None (분석만 수행)
 ===

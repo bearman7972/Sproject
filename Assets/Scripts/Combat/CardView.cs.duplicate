@@ -1,0 +1,326 @@
+// Version: v264 - Card View Component
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+namespace Sproject
+{
+    /// <summary>
+    /// 카드 UI 뷰 컴포넌트
+    /// CardGroupManager와 함께 사용
+    /// </summary>
+    public class CardView : MonoBehaviour
+    {
+        [Header("Card Data")]
+        public CombatCardData cardData;
+        public CardInstance cardInstance;
+        
+        [Header("UI Components")]
+        public Image cardImage;
+        public TextMeshProUGUI nameText;
+        public TextMeshProUGUI descriptionText;
+        public TextMeshProUGUI costText;
+        public TextMeshProUGUI damageText;
+        public Image frameImage;
+        public Image rarityGlow;
+        
+        [Header("State")]
+        public bool isInteractable = true;
+        public bool isDragging = false;
+        public bool isHovered = false;
+        
+        // 카드 상태 관련
+        private Vector3 originalPosition;
+        private Quaternion originalRotation;
+        private int originalSortingOrder;
+        private Canvas cardCanvas;
+        private CanvasGroup canvasGroup;
+        
+        // 이벤트
+        public System.Action<CardView> OnCardClicked;
+        public System.Action<CardView> OnCardHoverStart;
+        public System.Action<CardView> OnCardHoverEnd;
+        public System.Action<CardView> OnCardDragStart;
+        public System.Action<CardView> OnCardDragEnd;
+        
+        void Awake()
+        {
+            // Canvas 컴포넌트 확인/추가
+            cardCanvas = GetComponent<Canvas>();
+            if (cardCanvas == null)
+            {
+                cardCanvas = gameObject.AddComponent<Canvas>();
+                cardCanvas.overrideSorting = true;
+            }
+            
+            // CanvasGroup 확인/추가
+            canvasGroup = GetComponent<CanvasGroup>();
+            if (canvasGroup == null)
+            {
+                canvasGroup = gameObject.AddComponent<CanvasGroup>();
+            }
+            
+            // UI 컴포넌트 자동 찾기
+            if (cardImage == null)
+                cardImage = GetComponent<Image>();
+            
+            if (nameText == null)
+                nameText = GetComponentInChildren<TextMeshProUGUI>();
+        }
+        
+        /// <summary>
+        /// 카드 데이터로 UI 업데이트
+        /// </summary>
+        public void SetCardData(CombatCardData data)
+        {
+            cardData = data;
+            UpdateVisual();
+        }
+        
+        /// <summary>
+        /// 카드 인스턴스로 UI 업데이트
+        /// </summary>
+        public void SetCardInstance(CardInstance instance)
+        {
+            cardInstance = instance;
+            if (instance != null && instance.cardData != null)
+            {
+                cardData = instance.cardData;
+                UpdateVisual();
+            }
+        }
+        
+        /// <summary>
+        /// 비주얼 업데이트
+        /// </summary>
+        public void UpdateVisual()
+        {
+            if (cardData == null) return;
+            
+            // 이름
+            if (nameText != null)
+                nameText.text = cardData.cardName;
+            
+            // 설명
+            if (descriptionText != null)
+                descriptionText.text = cardData.description;
+            
+            // 코스트
+            if (costText != null)
+                costText.text = cardData.energyCost.ToString();
+            
+            // 데미지/방어력
+            if (damageText != null)
+            {
+                if (cardData.baseDamage > 0)
+                    damageText.text = cardData.baseDamage.ToString();
+                else if (cardData.baseDefense > 0)
+                    damageText.text = cardData.baseDefense.ToString();
+                else
+                    damageText.text = "";
+            }
+            
+            // 카드 이미지 (CardVisualManager 활용)
+            if (CardVisualManager.Instance != null && cardImage != null)
+            {
+                CardVisualManager.Instance.ApplyCardVisual(gameObject, cardData.cardType, 1);
+            }
+            else if (cardImage != null)
+            {
+                // 폴백: 색상으로 구분
+                ApplyColorFallback();
+            }
+        }
+        
+        /// <summary>
+        /// 색상 폴백 비주얼
+        /// </summary>
+        private void ApplyColorFallback()
+        {
+            if (cardImage == null || cardData == null) return;
+            
+            switch (cardData.cardType)
+            {
+                case CombatCardType.Attack:
+                    cardImage.color = new Color(0.8f, 0.2f, 0.2f, 1f);
+                    break;
+                case CombatCardType.Defense:
+                    cardImage.color = new Color(0.2f, 0.4f, 0.8f, 1f);
+                    break;
+                case CombatCardType.Evade:
+                    cardImage.color = new Color(0.2f, 0.8f, 0.2f, 1f);
+                    break;
+                case CombatCardType.Special:
+                    cardImage.color = new Color(0.8f, 0.8f, 0.2f, 1f);
+                    break;
+                default:
+                    cardImage.color = Color.gray;
+                    break;
+            }
+        }
+        
+        /// <summary>
+        /// 상호작용 가능 여부 설정
+        /// </summary>
+        public void SetInteractable(bool interactable)
+        {
+            isInteractable = interactable;
+            
+            if (canvasGroup != null)
+            {
+                canvasGroup.interactable = interactable;
+                canvasGroup.blocksRaycasts = interactable;
+                canvasGroup.alpha = interactable ? 1f : 0.5f;
+            }
+        }
+        
+        /// <summary>
+        /// 하이라이트 설정
+        /// </summary>
+        public void SetHighlight(bool highlight)
+        {
+            if (CardVisualManager.Instance != null)
+            {
+                CardVisualManager.Instance.HighlightCard(gameObject, highlight);
+            }
+            else
+            {
+                // 폴백: Outline 컴포넌트 사용
+                var outline = GetComponent<Outline>();
+                if (outline == null && highlight)
+                {
+                    outline = gameObject.AddComponent<Outline>();
+                }
+                
+                if (outline != null)
+                {
+                    outline.enabled = highlight;
+                    if (highlight)
+                    {
+                        outline.effectColor = Color.yellow;
+                        outline.effectDistance = new Vector2(2, 2);
+                    }
+                }
+            }
+        }
+        
+        /// <summary>
+        /// 드래그 시작
+        /// </summary>
+        public void StartDrag()
+        {
+            if (!isInteractable) return;
+            
+            isDragging = true;
+            originalPosition = transform.position;
+            originalRotation = transform.rotation;
+            originalSortingOrder = cardCanvas.sortingOrder;
+            
+            // 드래그 중 최상위로
+            cardCanvas.sortingOrder = 1000;
+            
+            // 반투명하게
+            if (canvasGroup != null)
+                canvasGroup.alpha = 0.7f;
+            
+            OnCardDragStart?.Invoke(this);
+        }
+        
+        /// <summary>
+        /// 드래그 종료
+        /// </summary>
+        public void EndDrag()
+        {
+            isDragging = false;
+            
+            // 원래 정렬 순서로
+            cardCanvas.sortingOrder = originalSortingOrder;
+            
+            // 투명도 복구
+            if (canvasGroup != null)
+                canvasGroup.alpha = 1f;
+            
+            OnCardDragEnd?.Invoke(this);
+        }
+        
+        /// <summary>
+        /// 원래 위치로 복귀
+        /// </summary>
+        public void ReturnToOriginalPosition()
+        {
+            transform.position = originalPosition;
+            transform.rotation = originalRotation;
+        }
+        
+        /// <summary>
+        /// 호버 상태 설정
+        /// </summary>
+        public void SetHover(bool hover)
+        {
+            isHovered = hover;
+            
+            var animator = GetComponent<CardAnimationController>();
+            if (animator != null)
+            {
+                animator.SetHover(hover);
+            }
+            
+            if (hover)
+                OnCardHoverStart?.Invoke(this);
+            else
+                OnCardHoverEnd?.Invoke(this);
+        }
+        
+        /// <summary>
+        /// 카드 클릭 처리
+        /// </summary>
+        public void OnClick()
+        {
+            if (!isInteractable) return;
+            OnCardClicked?.Invoke(this);
+        }
+        
+        /// <summary>
+        /// 정렬 순서 설정
+        /// </summary>
+        public void SetSortingOrder(int order)
+        {
+            if (cardCanvas != null)
+            {
+                cardCanvas.sortingOrder = order;
+                originalSortingOrder = order;
+            }
+        }
+        
+        /// <summary>
+        /// 카드 뒤집기
+        /// </summary>
+        public void FlipCard(bool faceUp)
+        {
+            if (CardVisualManager.Instance != null)
+            {
+                CardVisualManager.Instance.FlipCard(gameObject, faceUp);
+            }
+            else
+            {
+                // 간단한 뒤집기
+                transform.rotation = Quaternion.Euler(0, faceUp ? 0 : 180, 0);
+            }
+        }
+        
+        /// <summary>
+        /// 카드 파괴 애니메이션
+        /// </summary>
+        public void DestroyCard(float delay = 0)
+        {
+            if (delay > 0)
+            {
+                Destroy(gameObject, delay);
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
+        }
+    }
+}

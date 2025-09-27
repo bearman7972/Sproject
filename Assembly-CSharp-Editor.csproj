@@ -65,14 +65,20 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Scripts\Editor\CombatUIBuilder.cs" />
+    <Compile Include="Assets\NueGames\NueDeck\Editor\ExtendedEditorWindow.cs" />
     <Compile Include="Assets\Tools\Editor\MainBootFix.cs" />
     <Compile Include="Assets\Tools\Editor\BootFlowFixer.cs" />
+    <Compile Include="Assets\NueGames\NueDeck\Editor\EditorUIHelpers.cs" />
+    <Compile Include="Assets\NueGames\NueDeck\Editor\AutoLayerEditor.cs" />
     <Compile Include="Assets\Scripts\Editor\UISetupMenu.cs" />
     <Compile Include="Assets\Scripts\Editor\GameSetup.cs" />
+    <Compile Include="Assets\Download\CardHouse\Tutorial\Editor\LaunchTutorialOption.cs" />
     <Compile Include="Assets\Scripts\Editor\ProjectDiagnostics.cs" />
     <Compile Include="Assets\Tools\Editor\ProjectAuditMenu.cs" />
+    <Compile Include="Assets\NueGames\NueDeck\Editor\CardDataCustomEditor.cs" />
     <Compile Include="Assets\Scripts\Editor\ContentEditor.cs" />
     <Compile Include="Assets\Scripts\Editor\CombatPanelCreator.cs" />
+    <Compile Include="Assets\NueGames\NueDeck\Editor\CardEditorWindow.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">
